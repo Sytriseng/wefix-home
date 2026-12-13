@@ -1,0 +1,1367 @@
+WEFIX HOME
+PROVIDER USER FLOW
+FOUNDER DECISIONS & MVP SCOPE — MASTER NOTEPAD
+
+Document version: 2.0
+Decision record date: 11 December 2026
+Project: WeFix Home
+Document status: Consolidated working master for Founder review
+Purpose: Consolidate Provider User Flow decisions, MVP scope, future development items,
+and implementation points discussed with the Founder.
+
+IMPORTANT
+- This document consolidates decisions recorded in the discussion.
+- It is not yet the final approved Provider User Flow / PRD.
+- Items marked "TO CONFIRM" or "IMPLEMENTATION NOTE" require further review.
+- Do not treat illustrative sample figures as real provider data.
+- Founder approval is required before production deployment.
+
+======================================================================
+CONTENTS
+======================================================================
+
+1. Product & Business Baseline
+2. Provider Types, Registration & Verification
+3. Documents, Expiry & Verification Status
+4. Provider Profile Readiness
+5. Services, Coverage & Availability
+6. Provider Dashboard & KPI
+7. Booking Request Management
+8. Quotation Management
+9. Schedule Negotiation
+10. Provider Cancellation & Monitoring
+11. Provider Arrival Verification
+12. Location Picture & Digital Doorbell
+13. Customer No-Show Protocol
+14. In-App Calling
+15. Job Start
+16. Job Completion
+17. Customer Completion Confirmation
+18. Rectification
+19. Two-Way Rating — Rating Only
+20. Payment & Financial Records
+21. Provider Financial Reports
+22. Provider Notifications
+23. Notification Preferences
+24. Provider Availability Calendar
+25. Provider Public Profile / Storefront
+26. Portfolio — Future Development
+27. Provider Account Settings
+28. Account Security & Authentication
+29. Provider Help & Support
+30. Support Ticket Workflow
+31. Language Settings
+32. Accessibility — Future Development
+33. Provider Account Lifecycle
+34. MVP Scope Summary
+35. Future Development Summary
+36. Open Items / Implementation Notes
+37. Founder Decision Log
+
+======================================================================
+1. PRODUCT & BUSINESS BASELINE
+======================================================================
+
+Product:
+WeFix Home — home-services marketplace.
+
+Business model:
+- Customer fee: RM0.
+- Provider fee: RM0.
+- Platform commission: 0%.
+- Customer pays provider directly.
+- No platform-held funds or escrow in MVP.
+- No payment gateway in MVP.
+- MVP payment method: Cash only.
+
+Booking model:
+- Hybrid booking.
+- Instant Booking for services with standard/predictable scope and price.
+- Request Quotation for custom or inspection-dependent jobs.
+- Admin configures each service as Instant Booking, Request Quotation or Hybrid.
+
+Provider model:
+- Independent providers and registered businesses.
+- Provider approval is required before receiving bookings.
+
+Pilot coverage:
+- Jenjarom and Banting, Selangor.
+
+MVP service categories:
+- Plumbing
+- Electrical
+- Air Conditioning
+- Cleaning
+- Handyman
+
+Emergency services are excluded from MVP.
+
+Interfaces:
+1. Customer Mobile App
+2. Customer Website
+3. Provider Mobile App
+4. Admin Website
+5. Restricted staff-only Admin Mobile App
+
+Technology baseline:
+- Web: React / Vite / TypeScript.
+- Mobile: React Native / Expo.
+- Backend: Node.js / Express / TypeScript.
+- Database and core backend services: PostgreSQL / Supabase.
+- Authentication: Supabase Auth.
+- Storage: Supabase Storage.
+- Maps: Google Maps Platform.
+- Push notifications: Firebase Cloud Messaging.
+- Repository: Private GitHub monorepo.
+- Architecture: Modular monolith.
+
+Production deployment requires Founder approval.
+
+======================================================================
+2. PROVIDER TYPES, REGISTRATION & VERIFICATION
+======================================================================
+
+Two provider types:
+
+A. Individual Provider
+- Identity verification.
+- Contact information.
+- Service information.
+- Coverage area.
+- Relevant competency/licence documents where applicable.
+
+B. Registered Business
+- SSM registration.
+- Authorised representative.
+- Business contact information.
+- Service categories.
+- Coverage area.
+- Relevant licences/certificates where applicable.
+
+Provider approval is mandatory before the provider can receive bookings.
+
+Verification statuses:
+- Draft
+- Submitted
+- Under Review
+- Action Required
+- Resubmitted
+- On Hold
+- Approved
+- Rejected
+
+On Hold:
+- Admin must provide a reason.
+- Provider must be notified.
+- Admin resumes verification to Under Review.
+- All actions are recorded in the Audit Trail.
+
+Rejected:
+- Provider can view the rejection reason.
+- Provider may correct information/documents and resubmit.
+- Account cannot receive bookings until approval is granted.
+- Every resubmission is recorded in the Audit Trail.
+
+======================================================================
+3. DOCUMENTS, EXPIRY & VERIFICATION STATUS
+======================================================================
+
+Provider Document Centre must provide:
+1. View Submitted Documents.
+2. View Verification Status.
+3. View Document Expiry Date.
+4. Upload Replacement Documents.
+5. View Verification History.
+6. View Admin Remarks / Action Required.
+
+Document expiry reminders:
+- 30 days before expiry.
+- 14 days before expiry.
+- 7 days before expiry.
+- On expiry day.
+
+Post-expiry restrictions:
+- Mandatory provider eligibility documents: provider cannot receive new bookings until renewed and verified.
+- Non-mandatory supporting documents: provider may continue if eligibility requirements remain satisfied.
+- Service-specific documents: only the related service category is blocked.
+- Existing bookings are not automatically cancelled.
+- Restrictions and reactivation are recorded in the Audit Trail.
+
+Replacement documents:
+- Provider may upload replacement documents.
+- Replacement documents undergo the relevant verification process.
+- Provider can view the status and Admin remarks.
+
+======================================================================
+4. PROVIDER PROFILE READINESS
+======================================================================
+
+After Admin approval, provider must complete:
+- Profile information.
+- Service categories.
+- Coverage.
+- Working days and hours.
+- Availability.
+
+An approved provider with incomplete profile is marked:
+"Profile Incomplete"
+
+A provider marked Profile Incomplete:
+- Cannot receive new requests.
+- Is not displayed to customers.
+
+Provider becomes eligible to receive requests only when marked:
+"Ready to Receive Requests"
+
+Existing bookings remain accessible even if provider later becomes Unavailable.
+
+======================================================================
+5. SERVICES, COVERAGE & AVAILABILITY
+======================================================================
+
+Service addition:
+- Services without specific licence requirements may be added immediately.
+- Services requiring licence/competency verification require Admin review/approval.
+- Examples discussed:
+  - Cleaning: may be added directly.
+  - Handyman: direct subject to job scope.
+  - Electrical: may require verification depending on work scope.
+  - Plumbing: depends on job type and qualifications.
+
+Service removal:
+- Provider may remove a service category.
+- Existing bookings for that category must be completed first.
+- Service history is retained.
+
+Coverage:
+- Provider may add/remove coverage areas within the pilot area without Admin approval.
+- Requests to cover areas outside the pilot require Admin approval.
+- All coverage changes are audit logged.
+- Pilot locations: Jenjarom and Banting, Selangor.
+
+Availability:
+- Provider manages working days and hours.
+- Provider can set Available / Unavailable.
+- Provider can set temporary unavailable periods and block specific dates.
+- Unavailable providers receive no new requests and are not offered to customers.
+- Existing active bookings and quotations still require management.
+- Changing to Unavailable does not automatically cancel existing confirmed bookings.
+
+======================================================================
+6. PROVIDER DASHBOARD & KPI
+======================================================================
+
+All following KPI/statistics are approved for the Provider Dashboard.
+
+A. Booking Overview:
+- New Requests
+- Active Bookings
+- Pending Quotations
+- Completed Jobs
+
+B. Earnings:
+- Total Earnings
+- Monthly Earnings
+
+C. Rating:
+- Average Rating
+- Total Customer Ratings
+
+D. Payment:
+- Paid Transactions
+- Unpaid Transactions
+- Pending Payment Confirmation
+- Disputed Payments
+
+E. Provider Performance:
+- Cancellation Count
+- Customer No-Show Count
+- Rectification Count
+- Completed Jobs
+
+Dashboard date filters:
+- Today
+- This Week
+- This Month
+- This Year
+- All Time
+
+All dashboard statistics must be calculated from actual system records, not manually entered provider figures.
+
+Note:
+"Completed Jobs" appears in both Booking Overview and Provider Performance because it was included in both approved groupings. Final UI may show the same metric in a prominent card and performance section, or consolidate it during UI design without changing the underlying metric.
+
+======================================================================
+7. BOOKING REQUEST MANAGEMENT
+======================================================================
+
+Provider receives booking/request notifications through:
+- Provider Dashboard.
+- Push Notification.
+- In-App Notification.
+
+Tapping a notification opens the relevant request/booking details.
+
+Provider manually responds to Instant Booking:
+- Accept
+- Reject
+- Propose Alternative Schedule
+
+Unavailable providers:
+- Do not receive new requests.
+- Are not offered to customers.
+- Must continue managing existing bookings and quotations.
+
+======================================================================
+8. QUOTATION MANAGEMENT
+======================================================================
+
+Quotation validity:
+- Default validity: 14 calendar days.
+
+Provider may revise a quotation before customer acceptance:
+- Each revision creates a new quotation version.
+- Previous versions are retained in the audit trail.
+- Changes do not silently overwrite the prior quotation.
+
+Customer may request revisions without a fixed limit.
+
+Provider must respond to each revision request and may:
+- Accept the revision request and create a new quotation version.
+- Reject the revision request.
+
+If provider rejects:
+- Original quotation remains active.
+
+Quote selection:
+- Customer may select only one quote per request.
+- Customer may select only the current active version.
+
+Pending revision near expiry:
+- If a revision request is pending near quotation expiry, validity is extended by 7 days.
+- Repeated 7-day extensions are allowed while a revision request remains pending at expiry.
+- If provider does not respond by the end of the extension, the request is automatically closed.
+- The quotation validity and active-version behaviour must follow the approved revision history.
+
+======================================================================
+9. SCHEDULE NEGOTIATION
+======================================================================
+
+After customer accepts a quotation:
+- Provider must confirm the schedule before booking becomes Confirmed.
+- Provider may accept, reject or propose an alternative schedule.
+- Customer may accept or reject the proposed alternative.
+- Unlimited alternative proposals are allowed until agreement.
+- Schedule is confirmed only after both parties agree.
+- If no agreement is reached, either party may end negotiation and cancel with a reason.
+- Proposed schedules, actor, responses, timestamps and cancellation reasons are retained in the audit trail.
+
+======================================================================
+10. PROVIDER CANCELLATION & MONITORING
+======================================================================
+
+Provider may cancel a confirmed booking with a reason.
+
+Suggested cancellation reasons:
+- Emergency / Personal Emergency
+- Illness
+- Vehicle Breakdown
+- Unable to Perform Service
+- Customer Location Issue
+- Other
+
+Rules:
+- Customer is notified.
+- Customer may raise a complaint.
+- Cancellation is recorded in provider performance history.
+- No automatic financial penalty.
+- System warns and flags provider for Admin monitoring/investigation.
+- Admin reviews context, reasons and evidence.
+- All actions are audit logged.
+
+Cancellation thresholds within a rolling 30-day period:
+- 5 cancellations: First Warning.
+- 10 cancellations: Admin Review.
+- 15 cancellations: Priority Investigation.
+
+These thresholds trigger warnings/review/investigation only. They do not impose automatic financial penalties.
+
+======================================================================
+11. PROVIDER ARRIVAL VERIFICATION
+======================================================================
+
+When provider presses "Arrived":
+
+Mandatory requirements:
+1. GPS must be active and available.
+2. Provider must be within a maximum 100-metre radius of the customer's booking location.
+3. Timestamp is recorded automatically.
+4. Provider must take an arrival/location picture using the in-app camera.
+5. Uploading an existing picture from Gallery is not allowed for this arrival evidence.
+
+Records:
+- Booking ID
+- Provider ID
+- GPS coordinates
+- Timestamp
+- Distance from customer's booking location
+- Arrival/location picture
+- Verification status
+
+If GPS cannot be obtained, provider is outside the 100-metre radius, or the required picture is not submitted, arrival cannot be automatically verified. Provider must seek assistance/review through the platform.
+
+======================================================================
+12. LOCATION PICTURE & DIGITAL DOORBELL
+======================================================================
+
+After taking the location picture, provider presses:
+"Send Picture"
+
+System actions:
+1. Store the picture in WeFix Home storage and associate it with the booking.
+2. Send the picture to the customer-provider In-App Chat.
+3. Send a Digital Doorbell notification to the customer.
+4. Play a distinctive in-app doorbell sound on the customer's phone where device notification settings permit.
+5. Record dispatch time and relevant notification/acknowledgement events.
+
+Customer must press:
+"Acknowledge / I've Seen It"
+
+Until acknowledgement:
+- Booking remains in "Awaiting Customer Acknowledgement".
+- Provider cannot proceed to Start Job.
+- Provider may contact customer through In-App Chat or In-App Voice Call.
+
+Device limitation:
+- Doorbell sound cannot be guaranteed if customer's phone is in Silent Mode, Do Not Disturb, or notification sounds are blocked by device settings.
+
+The system should distinguish:
+- Notification dispatched.
+- Delivered, where supported.
+- Opened, where supported.
+- Acknowledged by customer.
+
+Dispatch must not be treated as proof that customer heard the sound.
+
+======================================================================
+13. CUSTOMER NO-SHOW PROTOCOL
+======================================================================
+
+If customer does not acknowledge the Digital Doorbell, provider may:
+- Send messages through In-App Chat.
+- Make calls through In-App Voice Call.
+- Make up to 3 call attempts.
+
+Provider may report Customer No-Show through either of these alternative conditions (OR):
+
+A. Provider has made 3 calls and customer has not answered.
+
+OR
+
+B. 10 minutes have elapsed after the Location Picture was successfully sent and Digital Doorbell was sent, with no call or message from customer.
+
+The 10-minute timer starts only after successful Location Picture submission and Digital Doorbell dispatch.
+
+Provider reporting steps:
+1. Press "Report Customer No-Show".
+2. Select a reason.
+3. Enter additional description if needed.
+4. Submit report.
+
+Suggested reasons:
+- Customer Not Responding
+- Customer Not Present
+- Customer Unreachable
+- Customer Refused to Attend
+- Other
+
+Records:
+- Booking ID
+- Provider ID
+- GPS and timestamp of arrival
+- Location Picture
+- Relevant In-App Chat history
+- Call attempts and call statuses
+- Waiting duration
+- Selected no-show reason
+- Report submission timestamp
+
+A provider report does not automatically establish customer fault. Admin may investigate if disputed.
+
+======================================================================
+14. IN-APP CALLING
+======================================================================
+
+MVP:
+- In-App Voice Call only.
+- No Video Call.
+- Calls are between customer and provider.
+- No audio recording by default.
+
+Call records:
+- Call time.
+- Call duration.
+- Call status: Answered, Missed, Rejected, Failed.
+- Related Booking ID and participants.
+
+======================================================================
+15. JOB START
+======================================================================
+
+Provider must press:
+"Start Job"
+
+System records:
+- GPS location.
+- Automatic timestamp.
+
+Before Work picture:
+- Optional for an ordinary repair/job before work begins.
+- If taken, it must be captured using the in-app camera.
+- If taken, it is associated with the booking and retained as job evidence.
+- Before Work picture is mandatory for rectification (see Section 18).
+
+Booking status proceeds to:
+"In Progress"
+
+======================================================================
+16. JOB COMPLETION
+======================================================================
+
+When provider presses:
+"Complete Job"
+
+Mandatory requirements:
+- At least 1 After Work picture.
+- After Work picture must be captured using the in-app camera only.
+- Job Completion Notes must be completed.
+- GPS is recorded.
+- Timestamp is recorded automatically.
+- Pictures and notes are sent to customer-provider In-App Chat.
+- Evidence is stored in WeFix Home and linked to the booking.
+
+Booking status changes to:
+"Pending Customer Confirmation"
+
+Customer can choose:
+1. Confirm Completion
+2. Request Rectification
+3. Raise Complaint
+
+======================================================================
+17. CUSTOMER COMPLETION CONFIRMATION
+======================================================================
+
+After provider submits job completion:
+
+- Day 1: Customer notification.
+- Day 3: First reminder.
+- Day 7: Second reminder.
+- Day 14: Status changes to "Pending Admin Review".
+
+Rules:
+- No automatic job completion by the system.
+- Admin reviews the case and may contact both parties.
+- Admin may confirm Job Completion after investigation.
+- Admin must record decision and reason in the Audit Trail.
+
+======================================================================
+18. RECTIFICATION
+======================================================================
+
+A. Rectification Request
+
+When customer selects "Request Rectification":
+1. Provider receives an in-app notification.
+2. Provider must respond.
+3. Provider may select:
+   - "Accept Rectification"; or
+   - "Reject Rectification" with a reason.
+4. If accepted, provider proposes a date and time.
+5. Customer must agree to the proposed schedule.
+6. Rectification is scheduled only after both parties agree.
+
+All requests, responses, schedule proposals and decisions are stored in booking history and Audit Trail.
+
+B. Rectification Execution
+
+When provider attends for rectification:
+- GPS is mandatory.
+- Maximum radius: 100 metres from customer's booking location.
+- Timestamp is automatic.
+- Location Picture is mandatory and captured using in-app camera.
+- Digital Doorbell is sent to customer.
+- Customer acknowledgement is mandatory.
+- Before Rectification picture is mandatory.
+- After Rectification picture is mandatory.
+- Pictures must be captured using in-app camera only.
+
+After rectification:
+1. Provider presses "Complete Rectification".
+2. After Rectification evidence is sent to customer.
+3. Customer receives notification.
+4. Customer presses "Confirm Rectification".
+
+Rectification confirmation:
+- Customer has 14 calendar days to confirm.
+- Reminder on Day 7, Day 12 and Day 14.
+- If no response by Day 14, case is referred to Admin.
+- No automatic case closure.
+- Admin action is required.
+
+======================================================================
+19. TWO-WAY RATING — RATING ONLY
+======================================================================
+
+Both parties may rate each other after booking completion:
+- Customer rates Provider.
+- Provider rates Customer.
+
+Rating format:
+- 1 to 5 stars.
+- One rating per party per booking.
+- No written review.
+- No text/comment field.
+- No public reply.
+- No typing required.
+
+Editing:
+- Each party may edit their rating once within 7 days of original submission.
+- Original and edited rating history should be retained.
+
+Blind Rating:
+- Ratings remain hidden until both parties submit.
+- If both submit, both ratings are published.
+- If one party does not submit within 14 days, the rating already submitted is published.
+- A party cannot change a rating in response to seeing the other party's rating.
+
+Because MVP uses rating-only feedback, written-review moderation and public replies are not required.
+
+======================================================================
+20. PAYMENT & FINANCIAL RECORDS
+======================================================================
+
+MVP payment:
+- Cash only.
+- Customer pays provider directly.
+- Provider records payment.
+- Customer confirms payment.
+- No payment gateway.
+- No escrow.
+- No platform commission.
+- No automatic refunds.
+- Refunds are handled directly between customer and provider.
+
+Job status and payment status are separate.
+
+Payment statuses:
+- Unpaid
+- Pending Confirmation
+- Confirmed
+- Disputed
+- Under Investigation
+- Resolved
+
+Customer may dispute provider's payment record.
+Admin investigates disputes.
+
+WeFix Home records statements and confirmations; it does not guarantee that a cash transfer occurred.
+
+Provider financial dashboard metrics:
+- Total Earnings
+- Monthly Earnings
+- Completed Jobs
+- Paid Transactions
+- Unpaid Transactions
+- Pending Payment Confirmation
+- Disputed Payments
+
+Transaction record fields:
+- Transaction ID
+- Booking ID
+- Customer
+- Service Category
+- Job Completion Date
+- Payment Amount
+- Payment Method
+- Payment Status
+- Provider Payment Record Date
+- Customer Confirmation Date
+
+Future payment methods to study:
+- FPX
+- Debit/Credit Cards
+- DuitNow QR
+- TnG eWallet
+
+Any future payment gateway requires review of security, refunds, reconciliation, payouts, legal obligations and provider onboarding implications.
+
+======================================================================
+21. PROVIDER FINANCIAL REPORTS
+======================================================================
+
+Founder decision:
+- Detailed financial reporting for the latest 12 months.
+- Historical years beyond the detailed period show annual income totals only.
+
+A. Detailed 12-Month Report
+
+Provider can view detailed transactions for the latest 12 months.
+
+Fields:
+- Transaction ID
+- Booking ID
+- Customer
+- Service Category
+- Job Completion Date
+- Payment Amount
+- Payment Method
+- Payment Status
+- Provider Payment Record Date
+- Customer Confirmation Date
+
+Functions:
+- Search transactions.
+- Date filtering.
+- Export PDF.
+- Export Excel.
+
+B. Historical Annual Earnings Summary
+
+For years outside the detailed 12-month period:
+- Show annual income total only.
+- No detailed transaction list for those historical years in this view.
+- Provider can view annual totals for previous years while account history is retained.
+
+Annual earnings calculation:
+- Count transactions with status "Confirmed" only.
+- Exclude Unpaid, Pending Confirmation and Disputed transactions from confirmed annual earnings.
+- Annual earnings should be based on confirmed transaction records.
+
+======================================================================
+22. PROVIDER NOTIFICATIONS
+======================================================================
+
+All following notification types are mandatory for MVP:
+
+- New Booking Request.
+- New Quotation Request.
+- Customer Accepted Quotation.
+- Customer Rejected Quotation.
+- Schedule Update.
+- Booking Cancellation.
+- Digital Doorbell / customer interaction.
+- Rectification Request.
+- Payment Confirmation.
+- Payment Dispute.
+- New Rating.
+
+Channels:
+- Push Notification.
+- In-App Notification.
+- Notification Centre in Provider App.
+
+Provider can:
+- View notification history.
+- Mark notifications Read / Unread.
+- Tap notification to open related booking or record.
+
+======================================================================
+23. NOTIFICATION PREFERENCES
+======================================================================
+
+Provider can control optional push notification categories, such as:
+- Marketing & Promotions.
+- General Announcements.
+- Service Updates.
+
+Important notifications cannot be disabled:
+- New Booking Request.
+- Booking Cancellation.
+- Rectification Request.
+- Payment Dispute.
+- Important Account & Verification Alerts.
+
+Notification Centre:
+- Read / Unread.
+- Notification History.
+- Notification Timestamp.
+- Tap to open related booking or record.
+
+Channels:
+- Push Notification.
+- In-App Notification.
+- Notification Centre.
+
+======================================================================
+24. PROVIDER AVAILABILITY CALENDAR
+======================================================================
+
+All six functions are mandatory for MVP:
+1. Working Days.
+2. Working Hours.
+3. Available / Unavailable.
+4. Temporary Unavailability.
+5. Block Specific Dates.
+6. View Upcoming Bookings.
+
+Rules:
+- Provider manages availability.
+- Unavailable provider receives no new requests.
+- Unavailable provider is not offered to customers.
+- Existing confirmed bookings are not automatically cancelled.
+- System warns provider when trying to block dates with existing bookings.
+- All availability changes are recorded in Audit Trail.
+
+======================================================================
+25. PROVIDER PUBLIC PROFILE / STOREFRONT
+======================================================================
+
+The following information is included in the MVP public profile:
+
+- Profile Photo / Business Logo.
+- Provider Name / Business Name.
+- Verified Badge, if approved.
+- Average Rating.
+- Total Completed Jobs.
+- Service Categories.
+- Service Coverage.
+- Working Hours.
+- Service Pricing, where Instant Booking applies.
+- Business Description.
+
+Rules:
+- Customer can view provider profile before booking.
+- Verified Badge means specified documents/information have been checked; it is not a guarantee of service quality.
+- Rating is calculated from actual customer ratings.
+- Completed Jobs is calculated from eligible completed and confirmed bookings.
+- Pricing follows the service booking configuration.
+- Provider may update profile information.
+- Changes to business name and verification documents require relevant Admin review.
+
+======================================================================
+26. PORTFOLIO — FUTURE DEVELOPMENT
+======================================================================
+
+Founder decision:
+Portfolio media is NOT required for MVP.
+
+Future Development only:
+- Work photo portfolio.
+- Short video showcase.
+- Media gallery.
+- Portfolio management.
+- Upload from camera or gallery.
+- Titles and service category tags.
+- Edit/delete portfolio media.
+- Admin moderation.
+
+Do not build portfolio image/video upload as part of MVP.
+
+======================================================================
+27. PROVIDER ACCOUNT SETTINGS
+======================================================================
+
+All following functions are mandatory for MVP:
+
+1. Edit Personal / Business Information.
+2. Change Password.
+3. Manage Login Sessions.
+4. Notification Settings.
+5. Privacy Settings.
+6. Deactivate Account.
+7. Request Account Deletion.
+8. Dark Mode.
+
+Dark Mode options:
+- Light Mode.
+- Dark Mode.
+- System Default.
+
+Theme rules:
+- Theme choice is saved in provider account/preferences.
+- Theme remains after logout and login.
+- All Provider App pages support Light and Dark Mode.
+
+======================================================================
+28. ACCOUNT SECURITY & AUTHENTICATION
+======================================================================
+
+MVP security features:
+
+1. Two-Factor Authentication (2FA).
+2. Login OTP through Email.
+3. New Device Login Alert.
+4. Forgot Password through Email Verification.
+5. Biometric / Phone Security Login.
+6. Device Management.
+
+The earlier proposal for automatic logout after 30 minutes was rejected.
+Do NOT implement automatic logout after 30 minutes as the agreed approach.
+
+Biometric / Phone Security:
+- Fingerprint Authentication, where supported.
+- Face Recognition / Face ID, where supported.
+- Phone PIN.
+- Phone Password.
+- Pattern Lock, where supported by device/OS.
+
+Security principles:
+- WeFix Home does not store the provider's fingerprint, face biometric template, phone PIN, phone password or pattern.
+- Device/OS security mechanisms perform local authentication.
+- If biometric is unavailable or fails, use supported device authentication fallback.
+
+2FA options approved for MVP:
+- Email OTP.
+- Authenticator App.
+- Trusted Device.
+
+Trusted Device:
+- Provider can mark a device as trusted after verification.
+- Login from a new device triggers additional verification and a security notification.
+- Provider can revoke trusted devices through Device Management.
+
+======================================================================
+29. PROVIDER HELP & SUPPORT
+======================================================================
+
+All functions are mandatory for MVP:
+
+- Help Centre / FAQ.
+- Contact Customer Support.
+- Submit Support Ticket.
+- Report Customer.
+- Report Technical Problem.
+- View Support Ticket Status.
+- View Support History.
+
+======================================================================
+30. SUPPORT TICKET WORKFLOW
+======================================================================
+
+Approved ticket statuses:
+
+1. Open
+   - New ticket submitted.
+
+2. In Progress
+   - Support is investigating.
+
+3. Waiting for Provider
+   - Support requires additional information from provider.
+
+4. Resolved
+   - Issue has been resolved.
+
+5. Closed
+   - Ticket has been closed.
+
+Each ticket contains:
+- Unique Ticket ID.
+- Provider ID.
+- Ticket Category.
+- Subject / Title.
+- Description.
+- Attachments.
+- Submission Date & Time.
+- Assigned Support Officer.
+- Ticket Status.
+- Communication History.
+- Resolution Notes.
+- Closure Date.
+
+All status changes and staff actions must be recorded in Audit Trail.
+
+======================================================================
+31. LANGUAGE SETTINGS
+======================================================================
+
+MVP supports two languages only:
+- English.
+- Bahasa Melayu.
+
+Rules:
+- Provider can change language through Account Settings.
+- Language preference is saved to provider account/preferences.
+- Language remains after logout and login.
+- Menus, buttons, notifications, system messages and application pages support both languages.
+
+Additional languages are Future Development.
+
+======================================================================
+32. ACCESSIBILITY — FUTURE DEVELOPMENT
+======================================================================
+
+Founder decision:
+Dedicated accessibility features are NOT required for MVP.
+
+Future Development:
+- Adjustable Text Size.
+- Screen Reader Compatibility.
+- High Contrast Support.
+- Simple Navigation Improvements.
+- Enhanced Accessibility Controls.
+
+======================================================================
+33. PROVIDER ACCOUNT LIFECYCLE
+======================================================================
+
+Provider can:
+- Manually deactivate account.
+- Request account deletion.
+- Reactivate account.
+
+Automatic deactivation:
+- 12 months without meaningful activity triggers automatic deactivation.
+- Login alone does not count as meaningful activity.
+
+Meaningful activity includes:
+- Profile/business information update.
+- Service or coverage management.
+- Availability management.
+- Responding to bookings.
+- Submitting/updating quotations.
+- Managing jobs.
+- Managing rectification.
+
+Automatic deletion:
+- 2 years after deactivation without reactivation triggers automatic deletion, subject to legally required retention.
+- Personal data eligible for deletion may be deleted.
+- Legally required transaction, complaint and audit records must be retained as applicable.
+- Reminders are sent before automatic deactivation and deletion.
+
+Reactivation:
+- Verification depends on reason, document status and compliance issues.
+- If documents are current and there are no issues, full re-verification may not be necessary.
+- Expired documents, important changes or compliance issues require Admin review.
+
+Before deletion:
+- Outstanding bookings must be handled.
+- Complaints and investigations must be handled.
+- Legally required records must be retained.
+
+======================================================================
+34. MVP SCOPE SUMMARY
+======================================================================
+
+The following Provider capabilities are included in MVP:
+
+A. Registration & Verification
+- Individual Provider and Registered Business registration.
+- Document submission and Admin verification.
+- Verification status and history.
+- Expiry reminders and restrictions.
+- Replacement document upload.
+- Profile readiness controls.
+
+B. Provider Operations
+- Service management.
+- Coverage management.
+- Working days/hours.
+- Availability calendar.
+- Upcoming bookings.
+
+C. Booking & Quotation
+- Booking request management.
+- Accept / Reject / Propose Alternative Schedule.
+- Quotation creation and revision.
+- Quotation validity and revision history.
+- Schedule negotiation.
+- Provider cancellation and monitoring.
+
+D. On-Site & Job Execution
+- GPS arrival verification.
+- 100-metre geofence.
+- In-App Camera arrival picture.
+- Digital Doorbell.
+- Mandatory customer acknowledgement.
+- In-App Chat.
+- In-App Voice Call.
+- Customer No-Show protocol.
+- Job Start GPS and timestamp.
+- Optional Before Work picture for ordinary jobs.
+- Mandatory After Work picture.
+- Mandatory Job Completion Notes.
+- Customer completion confirmation.
+- Admin review for unresolved confirmation.
+
+E. Rectification
+- Customer rectification request.
+- Provider accept/reject with reason.
+- Mutual schedule agreement.
+- GPS and 100-metre geofence.
+- Location picture and Digital Doorbell.
+- Customer acknowledgement.
+- Mandatory Before and After Rectification pictures.
+- Customer confirmation and Admin referral.
+
+F. Rating & Payment
+- Two-way 1–5 star rating.
+- Blind Rating.
+- No written reviews/comments.
+- Cash-only direct payment.
+- Provider payment recording and customer confirmation.
+- Payment dispute workflow.
+
+G. Provider Dashboard & Finance
+- All approved KPI cards and filters.
+- Detailed latest-12-month transaction report.
+- Historical annual earnings totals.
+- Confirmed transactions only for annual earnings.
+- PDF and Excel export for detailed report.
+
+H. Notifications
+- Mandatory provider notifications.
+- Notification Centre.
+- Read/Unread.
+- Optional notification preferences.
+- Critical notification categories cannot be disabled.
+
+I. Profile & Account
+- Public provider profile.
+- No portfolio upload in MVP.
+- Account settings.
+- Dark Mode.
+- Account lifecycle controls.
+
+J. Security & Support
+- Email OTP.
+- Authenticator App.
+- Trusted Device.
+- New device alert.
+- Biometric/device authentication.
+- Device management.
+- Help Centre and support tickets.
+
+K. Language
+- English.
+- Bahasa Melayu.
+
+======================================================================
+35. FUTURE DEVELOPMENT SUMMARY
+======================================================================
+
+Explicitly deferred from MVP:
+
+1. Provider Portfolio Management:
+   - Work photos.
+   - Short videos.
+   - Media gallery.
+   - Portfolio upload/edit/delete.
+   - Media moderation.
+
+2. Additional languages beyond English and Bahasa Melayu.
+
+3. Dedicated accessibility features:
+   - Adjustable text size.
+   - Screen reader compatibility.
+   - High contrast support.
+   - Enhanced accessibility controls.
+
+4. Future payment methods:
+   - FPX.
+   - Debit/Credit Cards.
+   - DuitNow QR.
+   - TnG eWallet.
+   - Payment gateway, escrow/payout architecture only after separate Founder decision and appropriate review.
+
+Do not silently move Future Development features into MVP.
+
+======================================================================
+36. OPEN ITEMS / IMPLEMENTATION NOTES
+======================================================================
+
+These are not new Founder decisions. They require product, technical, privacy or operational review.
+
+1. Digital Doorbell:
+   - Push notification delivery depends on user permission and device settings.
+   - Sound cannot be guaranteed on every phone.
+   - Track dispatch/delivery/open/acknowledgement separately where technically supported.
+
+2. GPS:
+   - Define acceptable GPS accuracy.
+   - Define handling when location permission is denied or GPS signal is weak.
+   - Define Admin/support override procedure.
+   - Use the booking location saved for that booking as the geofence reference.
+
+3. Location and image privacy:
+   - Define access permissions for GPS coordinates and location pictures.
+   - Define retention periods.
+   - Ensure only authorised users/staff can access evidence.
+   - Record sensitive staff access in Audit Trail.
+
+4. Digital Doorbell acknowledgement:
+   - Provider cannot Start Job until customer acknowledgement, as approved.
+   - Define operational support path if customer cannot acknowledge due to technical failure.
+
+5. Customer No-Show:
+   - Implement 3 unanswered calls OR 10 minutes without customer call/message as alternative conditions.
+   - Define precisely which app events count as customer call/message.
+   - Preserve call attempt records and relevant chat history.
+   - A provider report does not automatically establish customer fault.
+
+6. In-App Voice Call:
+   - Select technical provider/technology.
+   - Define call metadata retention.
+   - Provide appropriate privacy disclosures.
+   - No audio recording by default.
+
+7. Job Completion:
+   - GPS and timestamp are required records.
+   - The discussion did not establish a separate geofence requirement for ordinary Job Completion.
+   - Do not assume the 100-metre arrival geofence applies to every completion event without Founder confirmation.
+
+8. Ratings:
+   - Confirm exact eligibility trigger for rating if booking is completed through Admin resolution.
+   - Preserve blind-rating timing and one-edit rule.
+
+9. Annual Earnings:
+   - Confirm reporting-year boundary and treatment of refunds/adjustments if those are introduced later.
+   - Current approved rule: count Confirmed transactions only.
+
+10. Security:
+    - Confirm technical design for Email OTP, Authenticator App and Trusted Device.
+    - Device biometric authentication must use supported OS mechanisms.
+    - WeFix Home must not store device biometric templates or device PIN/password.
+
+11. Provider Public Profile:
+    - Confirm which business description fields are mandatory at onboarding.
+    - Ensure Verified Badge wording does not imply guaranteed quality.
+
+12. Admin powers:
+    - Admin actions affecting job completion, no-show, verification, support tickets and complaints require reason and audit trail.
+    - Role-based permissions must restrict sensitive actions.
+
+13. Data and legal review:
+    - Review privacy notice, consent, retention and deletion.
+    - Review local legal requirements before launch.
+    - Define data export and account deletion handling.
+
+======================================================================
+37. FOUNDER DECISION LOG — 11 DECEMBER 2026
+======================================================================
+
+Confirmed decisions captured in this document:
+
+[CONFIRMED] Provider cancellation thresholds:
+- 5 / 30 days: First Warning.
+- 10 / 30 days: Admin Review.
+- 15 / 30 days: Priority Investigation.
+- No automatic financial penalty.
+
+[CONFIRMED] Arrival:
+- GPS mandatory.
+- 100-metre radius.
+- Timestamp automatic.
+- Arrival/location picture mandatory.
+- In-App Camera only.
+
+[CONFIRMED] Digital Doorbell:
+- Location picture sent to WeFix Home storage.
+- Picture sent to In-App Chat.
+- Digital Doorbell notification sent to customer.
+- Customer must acknowledge.
+- Provider cannot Start Job before acknowledgement.
+
+[CONFIRMED] Customer No-Show:
+- In-App Chat contact allowed.
+- Up to 3 call attempts.
+- No answer after 3 calls OR 10 minutes after successful picture/Doorbell dispatch with no customer call/message permits provider to report Customer No-Show.
+- Admin may investigate; report is not automatic proof of customer fault.
+
+[CONFIRMED] Calling:
+- In-App Voice Call only for MVP.
+- No Video Call.
+- No audio recording by default.
+
+[CONFIRMED] Job Start:
+- Provider presses Start Job.
+- GPS and timestamp recorded.
+- Before Work picture optional for ordinary job.
+
+[CONFIRMED] Job Completion:
+- At least 1 After Work picture mandatory.
+- In-App Camera only.
+- Job Completion Notes mandatory.
+- GPS and timestamp recorded.
+- Evidence stored and sent through In-App Chat.
+- Status Pending Customer Confirmation.
+
+[CONFIRMED] Customer completion:
+- Day 1 notification.
+- Day 3 reminder.
+- Day 7 reminder.
+- Day 14 Pending Admin Review.
+- No automatic completion.
+- Admin may confirm after investigation with audit trail.
+
+[CONFIRMED] Rectification:
+- Provider must respond.
+- Accept or reject with reason.
+- Schedule requires both parties' agreement.
+- GPS, 100-metre radius, timestamp, location picture, Digital Doorbell and customer acknowledgement required.
+- Before and After Rectification pictures mandatory.
+- Customer has 14 days to confirm.
+- Reminders Day 7, 12 and 14.
+- Day 14 referral to Admin; no auto-closure.
+
+[CONFIRMED] Rating:
+- Two-way 1–5 star rating.
+- Rating only; no written review, comments or public replies.
+- One rating per party per booking.
+- One edit within 7 days.
+- Blind rating.
+- If one party does not rate within 14 days, submitted rating is published.
+
+[CONFIRMED] Finance:
+- Cash only in MVP.
+- Direct customer-to-provider payment.
+- No payment gateway, escrow or commission.
+- Detailed transaction report for latest 12 months.
+- Historical years show annual totals only.
+- Annual earnings count Confirmed transactions only.
+- PDF and Excel export for detailed reports.
+
+[CONFIRMED] Provider Dashboard:
+- All KPI/statistics listed in Section 6.
+- Date filters Today, This Week, This Month, This Year, All Time.
+
+[CONFIRMED] Notifications:
+- All notification types in Section 22 mandatory.
+- Notification Centre with Read/Unread and history.
+- Critical notifications cannot be disabled.
+
+[CONFIRMED] Availability:
+- All six calendar functions in Section 24 mandatory.
+
+[CONFIRMED] Public Profile:
+- Public storefront fields in Section 25 mandatory.
+- Verified Badge is not a quality guarantee.
+
+[CONFIRMED] Portfolio:
+- Images and videos removed from MVP.
+- Portfolio deferred to Future Development.
+
+[CONFIRMED] Account Settings:
+- All eight functions in Section 27 mandatory.
+- Dark Mode includes Light, Dark and System Default.
+
+[CONFIRMED] Security:
+- No automatic logout after 30 minutes.
+- Biometric/device authentication replaces that proposed requirement.
+- Email OTP, Authenticator App and Trusted Device included.
+- Device Management and new-device alert included.
+
+[CONFIRMED] Help & Support:
+- All functions in Section 29 mandatory.
+- Five ticket statuses in Section 30.
+
+[CONFIRMED] Language:
+- English and Bahasa Melayu only for MVP.
+
+[CONFIRMED] Accessibility:
+- Dedicated accessibility enhancements deferred to Future Development.
+
+======================================================================
+END OF DOCUMENT
+======================================================================

@@ -50,20 +50,20 @@ MILESTONE 1 — PROJECT FOUNDATION
 
 MILESTONE 2 — PRODUCT REQUIREMENTS AND SCOPE
 --------------------------------------------
-[ ] Complete and approve docs/PRD.md.
-[ ] Define customer, provider, and admin user types and their needs.
-[ ] Document the customer journey from service discovery through review.
-[ ] Document the provider journey from onboarding through job completion.
-[ ] Define instant-booking eligibility and required job details.
-[ ] Define quotation requests, provider quotes, and customer quote selection.
-[ ] Define booking statuses and valid status transitions.
-[ ] Define cancellation, rescheduling, no-show, and service dispute boundaries.
-[ ] Define customer-provider communication and service completion rules.
-[ ] Confirm the MVP includes the five initial categories and two pilot areas.
-[ ] Confirm RM0 customer and provider charges, 0% commission, direct payment,
+[Done] Complete and approve docs/PRD.md.
+[Done] Define customer, provider, and admin user types and their needs.
+[Done] Document the customer journey from service discovery through review.
+[Done] Document the provider journey from onboarding through job completion.
+[Done] Define instant-booking eligibility and required job details.
+[Done] Define quotation requests, provider quotes, and customer quote selection.
+[Done] Define booking statuses and valid status transitions.
+[Done] Define cancellation, rescheduling, no-show, and service dispute boundaries.
+[Done] Define customer-provider communication and service completion rules.
+[Done] Confirm the MVP includes the five initial categories and two pilot areas.
+[Done] Confirm RM0 customer and provider charges, 0% commission, direct payment,
      and no platform-held funds or escrow in the MVP.
-[ ] Separate MVP requirements from features deferred beyond public launch.
-[ ] Review and approve scope before implementation begins.
+[Done] Separate MVP requirements from features deferred beyond public launch.
+[Done] Review and approve scope before implementation begins.
 
 MILESTONE 3 — UX, UI AND BRAND DESIGN
 -------------------------------------

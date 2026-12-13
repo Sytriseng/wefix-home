@@ -1,0 +1,517 @@
+WEFIX HOME
+ADMIN USER FLOW — FOUNDER DECISION MASTER RECORD
+Version: 1.0
+Status: Founder Reviews 01–47 Approved
+Date: 11 December 2026
+Document type: Original decision record / Notepad source
+
+PURPOSE
+This document preserves the Founder decisions made during the Admin User Flow review.
+It is the original decision record, before any further consolidation, final approval,
+or detailed phase allocation. The 47 decisions below remain the source of truth.
+
+============================================================
+REVIEW 01 — ADMIN DASHBOARD ACCESS
+Decision: OPTION C — HYBRID DASHBOARD
+============================================================
+All Admin/staff users see a general operational overview, while menus, functions and
+data are restricted according to their assigned role and permissions.
+Super Admin has broad administrative access. Sensitive access is audited.
+
+============================================================
+REVIEW 02 — DASHBOARD OPERATIONAL OVERVIEW
+Decision: OPTION C — FULL OPERATIONAL OVERVIEW
+============================================================
+The common dashboard may show:
+- Total customers, providers, bookings, quotations and complaints.
+- Active bookings.
+- Pending provider verification.
+- Pending quotations.
+- Unresolved complaints.
+- Payment disputes.
+- Trends, category performance, recent activities and system alerts.
+Sensitive data is not exposed merely because the dashboard is shared.
+
+============================================================
+REVIEW 03 — PROVIDER VERIFICATION APPROVAL
+Decision: OPTION C — ROLE-BASED APPROVAL
+============================================================
+Verification Officers may approve standard cases that meet defined criteria.
+Special, risky or documentation-issue cases are referred to Admin.
+Super Admin defines the rules and limits. All decisions are audited.
+
+============================================================
+REVIEW 04 — PROVIDER REJECTION
+Decision: OPTION C — ROLE-BASED REJECTION
+============================================================
+Verification Officers may reject standard cases that fail defined criteria.
+High-risk or suspected-fraud cases are referred to Admin.
+A clear rejection reason must be recorded. Provider is notified and may correct
+or resubmit where allowed. All decisions are audited.
+
+============================================================
+REVIEW 05 — COMPLAINT INVESTIGATION
+Decision: OPTION C — ROLE-BASED INVESTIGATION
+============================================================
+Complaint Officers handle and resolve standard complaints.
+Serious cases involving fraud, safety, serious misconduct or special actions are
+referred to Admin. Evidence and communications are collected and actions audited.
+
+============================================================
+REVIEW 06 — PAYMENT DISPUTE RESOLUTION
+Decision: OPTION C — ROLE-BASED RESOLUTION
+============================================================
+Complaint Officers handle standard payment disputes.
+Large amounts, conflicting evidence, suspected fraud and serious/special cases
+are referred to Admin. Admin makes the final decision for escalated cases.
+The threshold for a “large amount” is to be set later by Founder in Admin Settings.
+All actions are audited.
+
+============================================================
+REVIEW 07 — BOOKING INTERVENTION
+Decision: OPTION C — CONTROLLED BOOKING INTERVENTION
+============================================================
+Admin may assist parties, contact them, correct stuck/inconsistent booking status,
+or cancel a booking for a valid operational reason.
+Admin cannot agree to a price or schedule on behalf of either party.
+Reason, actor, time and action must be recorded.
+
+============================================================
+REVIEW 08 — REFUND INVESTIGATION & RESOLUTION TRACKING
+Decision: OPTION C — INVESTIGATION & RESOLUTION TRACKING
+============================================================
+Admin investigates refund-related matters, records mutually agreed refund
+arrangements, monitors progress and requests proof, then records the outcome.
+Admin cannot transfer money, refund through a WeFix account, guarantee a refund,
+or mark a refund complete without appropriate evidence.
+This preserves the direct customer-provider payment model.
+
+============================================================
+REVIEW 09 — STAFF DATA ACCESS
+Decision: OPTION C — ROLE-BASED + CASE-BASED ACCESS
+============================================================
+Staff may access only data required by their role and assigned case/task.
+Sensitive data such as chat, identity documents, personal data and payment records
+requires specific permission. Access is audited. Staff cannot grant permissions
+to themselves. Super Admin controls roles and permissions.
+
+============================================================
+REVIEW 10 — COMPLAINT OFFICER ACCESS TO CHAT
+Decision: OPTION A — AUTOMATIC CASE-RELATED CHAT ACCESS
+============================================================
+A Complaint Officer assigned to a complaint may automatically read the In-App Chat
+related to that booking, without separate Admin/Super Admin approval.
+Access is limited to the relevant booking conversation. Audit records include
+staff ID, booking ID, complaint ID, timestamp and activity.
+No access is granted to unrelated booking conversations.
+
+============================================================
+REVIEW 11 — STAFF CASE ASSIGNMENT
+Decision: OPTION C — HYBRID STAFF ASSIGNMENT
+============================================================
+System recommends/assigns cases based on role, case type, workload and availability.
+Admin may manually assign, reassign, take over or move cases.
+Only staff with suitable role and permission may receive a case.
+Assignment and reassignment are audited.
+
+============================================================
+REVIEW 12 — CASE PRIORITY
+Decision: OPTION C — HYBRID PRIORITY MANAGEMENT
+============================================================
+System recommends priority based on type, risk, impact and urgency.
+Admin may raise or lower priority with a recorded reason.
+Suggested levels:
+- Critical: serious safety risk or injury.
+- High: suspected fraud or serious misconduct.
+- Medium: payment disputes or customer complaints.
+- Low: standard provider verification or general enquiry.
+Changes are audited.
+
+============================================================
+REVIEW 13 — ESCALATION & SLA
+Decision: OPTION C — HYBRID ESCALATION & SLA
+============================================================
+System sends reminders before SLA expiry.
+When breached, case is marked Overdue and assigned staff/Admin are notified.
+Admin may reassign, escalate, retain assignment or change priority.
+No automatic transfer of ownership occurs.
+SLA durations by category and priority will be set later in Admin Settings.
+All changes are audited.
+
+============================================================
+REVIEW 14 — STAFF ACCOUNT & MANAGEMENT
+Decision: OPTION C — CONTROLLED STAFF MANAGEMENT
+============================================================
+Super Admin controls role and permission assignment, role changes and access rights.
+Admin with suitable permission may handle operational account tasks such as
+invitations, deactivation and reactivation.
+Admin cannot elevate their own role or grant permissions to themselves.
+All account and permission changes are audited.
+
+============================================================
+REVIEW 15 — AUDIT TRAIL & ACTIVITY LOGS
+DECISION: OPTION C — COMPREHENSIVE AUDIT & SECURITY LOG
+============================================================
+Record administrative actions, sensitive data access, authentication events,
+security events, file exports/downloads and change history.
+Records include actor, action, affected record, before/after values, reason,
+timestamp and action source where applicable.
+Audit logs are protected from alteration or deletion by ordinary staff.
+
+============================================================
+REVIEW 16 — AUDIT LOG RETENTION & DELETION
+DECISION: OPTION C — CONFIGURABLE RETENTION
+============================================================
+Retention periods are set by record category, legal requirements and Founder policy.
+Super Admin may configure retention according to approved policy.
+Legal hold can prevent deletion. Disposal must be recorded.
+Ordinary staff cannot delete audit logs.
+Actual retention periods must be determined before launch.
+
+============================================================
+REVIEW 17 — SYSTEM CONFIGURATION & PLATFORM SETTINGS
+DECISION: OPTION C — ROLE-BASED CONFIGURATION
+============================================================
+Super Admin controls critical settings including business model, platform-wide
+policies, payment and booking rules, security settings and access control.
+Admin may manage operational settings such as service categories, operating areas
+and permitted daily operational settings, subject to assigned permissions.
+All changes are audited.
+
+============================================================
+REVIEW 18 — SYSTEM MAINTENANCE & DOWNTIME
+DECISION: OPTION C — CONTROLLED MAINTENANCE MANAGEMENT
+============================================================
+Support scheduled and emergency maintenance.
+Super Admin controls Maintenance Mode. Admin may manage maintenance notices
+where permission is granted. Users are notified in advance where possible.
+Provide a public System Status Page.
+Protect in-progress bookings/transactions against data loss or inconsistent status.
+All maintenance actions are audited.
+
+============================================================
+REVIEW 19 — SYSTEM INCIDENT & EMERGENCY RESPONSE
+DECISION: OPTION C — HYBRID INCIDENT RESPONSE
+============================================================
+System detects incidents and raises alerts automatically.
+Limited emergency actions may run automatically under approved security rules.
+Super Admin leads investigation and critical decisions.
+Admin/staff assist according to role and permission.
+Incidents, evidence, decisions and actions are recorded.
+
+============================================================
+REVIEW 20 — BACKUP & DISASTER RECOVERY
+DECISION: OPTION C — COMPREHENSIVE DISASTER RECOVERY
+============================================================
+Provide scheduled automated backups, point-in-time recovery where supported,
+separate backup copies from production, encryption, controlled backup access,
+periodic recovery testing and documented recovery procedures.
+RPO and RTO must be defined before launch.
+A backup is not considered effective until recovery has been tested.
+
+============================================================
+REVIEW 21 — DATA EXPORT & ADMINISTRATIVE REPORTING
+DECISION: OPTION C — ROLE-BASED REPORTING & ANALYTICS
+============================================================
+Provide dashboard reporting with date/category/status filters and CSV, Excel
+and PDF exports. Include role-based reports, scheduled reports, KPI trends,
+custom date ranges and audit records for every export.
+Sensitive data is permission-controlled. Super Admin has platform-wide reporting access.
+
+============================================================
+REVIEW 22 — DATA PRIVACY & PERSONAL DATA MANAGEMENT
+DECISION: OPTION C — CONTROLLED PRIVACY MANAGEMENT
+============================================================
+Users may request access, copies, correction or deletion of personal data.
+Requests are recorded and managed through a workflow.
+Admin verifies identity, scope and retention obligations before action.
+Special cases are referred to Super Admin or an authorised officer.
+Deletion must not bypass legal retention obligations or legal holds.
+All requests and decisions are audited.
+
+============================================================
+REVIEW 23 — CUSTOMER & PROVIDER ACCOUNT SUSPENSION
+DECISION: OPTION C — CONTROLLED ACCOUNT SUSPENSION
+============================================================
+Admin with permission may impose temporary suspension based on recorded evidence
+and reasons. Serious cases and permanent suspension require Super Admin approval.
+Users are notified as appropriate and may submit an appeal.
+Suspension, reactivation, appeal and decisions are audited.
+
+============================================================
+REVIEW 24 — ACCOUNT APPEAL & REINSTATEMENT
+DECISION: OPTION C — CONTROLLED APPEAL & REINSTATEMENT
+============================================================
+Authorised staff may receive and investigate appeals.
+New evidence and appeal reasons are recorded.
+Temporary reinstatement may be approved within delegated authority.
+Permanent reinstatement or serious cases require Super Admin approval.
+All decisions require reasons/evidence and are audited.
+
+============================================================
+REVIEW 25 — ADMIN ACTION REVERSAL & CORRECTION
+DECISION: OPTION C — CONTROLLED ACTION REVERSAL
+============================================================
+Staff may request correction. Admin may correct specified operational actions
+within permission. Sensitive actions require Super Admin approval.
+Original actions must never be deleted or overwritten.
+Keep the original action and correction with reason, actor and timestamp.
+All changes are audited.
+Principle: Correct the mistake, preserve the history.
+
+============================================================
+REVIEW 26 — PLATFORM ANNOUNCEMENTS & USER COMMUNICATIONS
+DECISION: OPTION C — CONTROLLED COMMUNICATION MANAGEMENT
+============================================================
+Admin with permission may prepare drafts and manage operational announcements.
+Super Admin controls approval for critical announcements such as policy,
+Terms of Service and security changes.
+Announcements may target Customer, Provider or both.
+Support scheduled and immediate delivery. Record audience, sender and delivery.
+
+============================================================
+REVIEW 27 — ADMIN DASHBOARD CUSTOMISATION
+DECISION: OPTION C — CUSTOMISABLE ROLE-BASED DASHBOARD
+============================================================
+Each role has a default dashboard based on responsibilities.
+Staff may arrange/select permitted widgets and save personal preferences.
+One staff member’s customisation does not affect another.
+Super Admin may set standard dashboards.
+Customisation cannot change permissions or data access.
+Official KPIs remain controlled by system/Super Admin.
+
+============================================================
+REVIEW 28 — ADMIN NOTIFICATION & ALERT MANAGEMENT
+DECISION: OPTION C — INTELLIGENT ALERT MANAGEMENT
+============================================================
+Notifications are routed by role and responsibility, with priority and status.
+Staff may set preferences, but ordinary staff cannot disable critical security
+and system alerts. Support escalation reminders, acknowledgement tracking and
+alert history. Acknowledgements and escalations are audited.
+
+============================================================
+REVIEW 29 — STAFF PERFORMANCE & WORKLOAD MONITORING
+DECISION: OPTION C — COMPREHENSIVE STAFF PERFORMANCE MANAGEMENT
+============================================================
+Monitor case counts, active/completed tasks, KPI, response/resolution times,
+SLA compliance, workload distribution, quality review, case complexity and
+individual performance trends.
+Use data for operational improvement and management review, not automatic
+disciplinary decisions without human review.
+
+============================================================
+REVIEW 30 — STAFF LEAVE, AVAILABILITY & WORKLOAD COVERAGE
+DECISION: OPTION C — CONTROLLED COVERAGE MANAGEMENT
+============================================================
+Staff may update availability/leave.
+Admin may set temporary coverage and move or retain cases based on priority,
+workload and permission. System warns about active cases and affected SLAs.
+Sensitive cases may only be reassigned to suitably authorised staff.
+All assignment changes are audited.
+
+============================================================
+REVIEW 31 — ADMIN ACCESS FROM MOBILE DEVICES
+DECISION: OPTION C — CONTROLLED MOBILE ADMIN ACCESS
+============================================================
+Provide mobile-responsive Admin interface for suitable operational actions.
+Sensitive actions (permission changes, data deletion, security configuration,
+system recovery) require desktop access or additional verification.
+Protect mobile access with MFA and device management.
+All mobile activity is audited.
+
+============================================================
+REVIEW 32 — ADMIN SESSION & DEVICE SECURITY
+DECISION: OPTION C — COMPREHENSIVE SESSION & DEVICE MANAGEMENT
+============================================================
+Require MFA for Admin access. Support device registration, trusted devices,
+session timeout, login alerts, suspicious login detection, active session
+management, individual session revocation and logout from all devices.
+Require re-authentication for sensitive actions.
+Super Admin may revoke staff access. All activities are audited.
+
+============================================================
+REVIEW 33 — ADMIN ACCESS EMERGENCY LOCKDOWN
+DECISION: OPTION C — CONTROLLED EMERGENCY LOCKDOWN
+============================================================
+Detect threats and raise security alerts.
+Limited automated actions may block risky accounts/sessions under approved rules.
+Provide a special Emergency Lockdown procedure, including when a Super Admin
+account is compromised. Recovery requires identity verification.
+Maintain an emergency recovery mechanism independent of the potentially
+compromised Super Admin account. Audit lockdown and recovery actions.
+
+============================================================
+REVIEW 34 — ADMIN SYSTEM HEALTH MONITORING
+DECISION: OPTION C — COMPREHENSIVE SYSTEM OBSERVABILITY
+============================================================
+Monitor server availability/uptime, database performance, API response/error rate,
+storage capacity, failed background jobs, push notification delivery, Maps and
+external API availability, and backup status.
+Include real-time monitoring, configurable thresholds, performance trends,
+incident correlation and alert escalation.
+Technical logs are accessible only to authorised staff.
+
+============================================================
+REVIEW 35 — SYSTEM LOGS & TECHNICAL TROUBLESHOOTING
+DECISION: OPTION C — CONTROLLED TECHNICAL LOG ACCESS
+============================================================
+Separate technical logs from the operational Admin Panel.
+Developer/technical personnel receive task- and time-limited access.
+Redact passwords, tokens, secrets and sensitive personal data.
+Production access requires authorisation; all access/troubleshooting is logged.
+Technical access does not grant permission to change booking, payment or
+complaint records. Operational data changes require separate permission.
+
+============================================================
+REVIEW 36 — THIRD-PARTY INTEGRATION MANAGEMENT
+DECISION: OPTION C — CONTROLLED INTEGRATION MANAGEMENT
+============================================================
+Super Admin controls critical integrations, credentials and security configuration.
+Technical personnel may troubleshoot within restricted access.
+Admin may view integration status and operational alerts.
+Secrets/API credentials are stored securely and not exposed to unauthorised staff.
+Credential rotation and configuration changes require authorisation and audit.
+
+============================================================
+REVIEW 37 — FEATURE ACTIVATION & DEACTIVATION
+DECISION: OPTION C — CONTROLLED FEATURE MANAGEMENT
+============================================================
+Super Admin controls feature flags and critical functions.
+Admin may manage operational features according to permission.
+Support staged rollout, beta testing, user-group targeting and emergency feature
+disable. All feature changes are audited.
+
+============================================================
+REVIEW 38 — NEW FEATURE REQUEST & APPROVAL WORKFLOW
+DECISION: OPTION C — CONTROLLED FEATURE REQUEST MANAGEMENT
+============================================================
+Customer, Provider and staff may submit feature suggestions.
+Admin reviews, categorises and prioritises requests.
+Super Admin approves features affecting business model, policy, security or
+platform architecture. Each request has status, feedback, priority and audit history.
+A submitted/accepted request does not guarantee development.
+Super Admin controls the final roadmap decision.
+
+============================================================
+REVIEW 39 — PLATFORM FEEDBACK & USER SATISFACTION
+DECISION: OPTION C — COMPREHENSIVE USER EXPERIENCE MANAGEMENT
+============================================================
+Customer and Provider may submit feedback.
+Categorise by issue, rating, platform experience and user type.
+Admin manages status, priority and follow-up.
+Support CSAT, NPS, feedback trends, sentiment analysis as an aid,
+recurring issue detection and improvement tracking.
+Important decisions require human review.
+Feedback is not publicly displayed without moderation.
+
+============================================================
+REVIEW 40 — ADMIN KNOWLEDGE BASE & INTERNAL SOP
+DECISION: OPTION C — CONTROLLED KNOWLEDGE & SOP MANAGEMENT
+============================================================
+Provide role/department-based SOP categories and access.
+Include document version control, approval workflow, effective date, review date,
+staff acknowledgement and revision history.
+Only authorised officers may edit/approve SOPs.
+Staff acknowledge mandatory SOPs relevant to their duties.
+
+============================================================
+REVIEW 41 — STAFF TRAINING & COMPETENCY MANAGEMENT
+DECISION: OPTION C — COMPREHENSIVE STAFF COMPETENCY MANAGEMENT
+============================================================
+Assign training by role and responsibility.
+Support onboarding and mandatory training, materials, completion tracking,
+competency assessment/results, expiry and refresher alerts, and competency matrix.
+Staff who have not met required competency may be restricted from related duties
+until competency is confirmed. Records are auditable.
+
+============================================================
+REVIEW 42 — STAFF ONBOARDING & OFFBOARDING
+DECISION: OPTION C — CONTROLLED STAFF LIFECYCLE MANAGEMENT
+============================================================
+Onboarding includes checklist, role/permission assignment through approval,
+temporary access where needed, mandatory training and competency tracking.
+Access is provided after onboarding requirements are met.
+Offboarding includes access revocation, equipment/document handover, active case
+reassignment and exit clearance. Retain staff activity/audit records according
+to retention policy. Audit the lifecycle.
+
+============================================================
+REVIEW 43 — MAKER-CHECKER APPROVAL FOR CRITICAL ACTIONS
+DECISION: OPTION C — RISK-BASED MAKER-CHECKER
+============================================================
+Certain critical actions require requester and approver to be different people.
+Approval requirement depends on action risk/category.
+No self-approval for critical actions.
+Emergency actions may follow a special procedure but require post-action review.
+Record requester, approver, reason, decision, timestamp and final action.
+
+============================================================
+REVIEW 44 — ADMIN WORKFLOW AUTOMATION
+DECISION: OPTION C — CONTROLLED WORKFLOW AUTOMATION
+============================================================
+Support rule-based automation using triggers, conditions and actions.
+Sensitive actions require approval gates.
+Include exception handling, retry mechanism, automation execution logs and
+manual override. Automation cannot make critical decisions without defined authority.
+Principle: Automate repetitive work, retain human control over critical decisions.
+
+============================================================
+REVIEW 45 — AUTOMATION FAILURE & RECOVERY
+DECISION: OPTION C — CONTROLLED AUTOMATION RECOVERY
+============================================================
+Support automatic retry with limits, duplicate prevention, failure alerts,
+execution history and manual recovery.
+Actions that may create duplicate/compounding effects must be blocked or reviewed.
+Admin may stop faulty automation within permission.
+Super Admin controls critical recovery. All actions are audited.
+
+============================================================
+REVIEW 46 — ADMIN SYSTEM CHANGE MANAGEMENT
+DECISION: OPTION C — CONTROLLED CHANGE MANAGEMENT
+============================================================
+Every system change follows:
+1. Change Request.
+2. Impact Assessment.
+3. Development and Testing.
+4. Risk-Based Approval.
+5. Scheduled Deployment.
+6. Rollback Plan.
+7. Post-Deployment Review.
+Emergency security patches use an expedited approval procedure.
+Each release has a version and deployment record.
+Production changes are audited.
+
+============================================================
+REVIEW 47 — PRODUCTION ENVIRONMENT ACCESS
+DECISION: OPTION C — RESTRICTED & JUST-IN-TIME ACCESS
+============================================================
+Developers use Development and Staging for ordinary development/testing.
+Production access is granted only for an authorised task and defined period.
+Access requires authorisation and MFA.
+Production data access is minimised.
+Critical actions require additional approval.
+All production activity is recorded in audit trail.
+Access is automatically revoked when the task or approved period ends.
+
+============================================================
+DECISION RECORD SUMMARY
+============================================================
+Founder-approved decisions: 47 of 47.
+Option selections:
+- Review 10: Option A.
+- Reviews 01–09 and 11–47: Option C.
+
+This document is the original decision record. It does not itself constitute
+final approval of a consolidated Admin User Flow, final phase allocation,
+technical implementation specification, legal policy, or production deployment
+authorisation.
+
+NEXT STEP
+Use this original record to prepare the Consolidated Admin User Flow.
+Retain every Founder decision and clearly distinguish:
+- MVP Launch
+- Phase 2
+- Future Enterprise
+
+Do not silently remove, reinterpret or convert any decision into a new rule.
+Any new decision or change requires Founder approval.

@@ -1,0 +1,372 @@
+WEFIX HOME
+PROVIDER USER FLOW — FOUNDER DECISIONS & WORKING NOTES
+Version: 1.0
+Date: 11 December 2026
+Status: Working record of decisions confirmed in conversation
+
+============================================================
+1. PROVIDER CANCELLATION MONITORING
+============================================================
+
+Thresholds within a rolling 30-day period:
+- 5 provider cancellations: First Warning.
+- 10 provider cancellations: Admin Review.
+- 15 provider cancellations: Priority Investigation.
+
+Rules:
+- No automatic financial penalty.
+- The system issues warnings and flags the provider for monitoring.
+- Admin may investigate cancellation history, reasons and evidence.
+- All warnings, reviews and decisions must be recorded in the Audit Trail.
+
+============================================================
+2. PROVIDER ARRIVAL VERIFICATION
+============================================================
+
+When provider presses "Arrived":
+- GPS is mandatory.
+- Provider must be within a maximum 100-metre radius of the customer's booking location.
+- Timestamp is recorded automatically.
+- Provider must take an arrival/location picture using the in-app camera.
+- Uploading an existing image from Gallery is not allowed.
+
+The system records:
+- Booking ID
+- Provider ID
+- GPS coordinates
+- Timestamp
+- Distance from the customer's booking location
+- Arrival/location picture
+- Verification status
+
+If GPS cannot be obtained, the radius condition fails, or the required picture is not submitted, arrival cannot be automatically verified. The provider must seek assistance/review through the platform.
+
+============================================================
+3. LOCATION PICTURE + DIGITAL DOORBELL
+============================================================
+
+After taking the location picture, provider presses "Send Picture".
+
+The system must:
+1. Store the picture in WeFix Home storage and associate it with the booking.
+2. Send the picture to the customer-provider In-App Chat.
+3. Send a Digital Doorbell notification to the customer.
+4. Play a distinctive in-app doorbell sound on the customer's phone where device notification settings permit.
+5. Record sending time and notification/acknowledgement events.
+
+The customer must press:
+"Acknowledge / I've Seen It"
+
+Until acknowledgement:
+- Booking remains in "Awaiting Customer Acknowledgement".
+- Provider cannot proceed to Start Job.
+- Provider may contact the customer through In-App Chat or In-App Voice Call.
+
+Device limitations:
+- Doorbell sound cannot be guaranteed if the customer's phone is in Silent Mode, Do Not Disturb, or notification sounds are blocked by device settings.
+
+============================================================
+4. CUSTOMER NO-SHOW — CONTACT AND WAITING RULES
+============================================================
+
+If customer does not acknowledge the Digital Doorbell, provider may:
+- Send messages through In-App Chat.
+- Make calls through In-App Voice Call.
+- Make up to 3 call attempts.
+
+Provider may report Customer No-Show through either of these alternative conditions (OR):
+A. Provider has made 3 calls and the customer has not answered; OR
+B. 10 minutes have elapsed after the Location Picture was successfully sent and the Digital Doorbell was sent, with no call or message from the customer.
+
+The 10-minute timer starts only after successful Location Picture submission and Digital Doorbell dispatch.
+
+Customer No-Show report:
+- Provider presses "Report Customer No-Show".
+- Provider selects a reason.
+- Additional description may be entered.
+- Report is submitted for platform records and review.
+
+Suggested reason options:
+- Customer Not Responding
+- Customer Not Present
+- Customer Unreachable
+- Customer Refused to Attend
+- Other
+
+Record and retain:
+- Booking ID
+- Provider ID
+- GPS and timestamp of arrival
+- Location Picture
+- In-App Chat history relevant to the event
+- Call attempts and call statuses
+- Waiting duration
+- Selected no-show reason
+- Report submission timestamp
+
+A provider report does not automatically establish customer fault. Admin may investigate if disputed.
+
+============================================================
+5. IN-APP CALLING
+============================================================
+
+MVP decision:
+- In-App Voice Call only.
+- No Video Call in MVP.
+- Calls are between customer and provider.
+- No audio recording by default.
+
+Call records:
+- Call start/time
+- Call duration
+- Call status: Answered, Missed, Rejected, Failed
+- Related Booking ID and participants
+
+============================================================
+6. PROVIDER JOB START
+============================================================
+
+Provider must press "Start Job".
+
+System records:
+- GPS location
+- Automatic timestamp
+
+Before Work picture:
+- Optional for an ordinary repair/job before work begins.
+- If taken, it must be captured using the in-app camera.
+- If taken, it is associated with the booking and retained as job evidence.
+
+Booking status proceeds to "In Progress" when Start Job is accepted by the system.
+
+============================================================
+7. PROVIDER JOB COMPLETION
+============================================================
+
+When provider presses "Complete Job":
+- At least 1 After Work picture is mandatory.
+- After Work picture must be captured using the in-app camera only.
+- Job Completion Notes are mandatory.
+- GPS is recorded.
+- Timestamp is recorded automatically.
+- Pictures and notes are sent to the customer-provider In-App Chat.
+- Evidence is stored in WeFix Home and linked to the booking.
+
+Booking status changes to:
+"Pending Customer Confirmation"
+
+Customer can then choose:
+1. Confirm Completion
+2. Request Rectification
+3. Raise Complaint
+
+============================================================
+8. CUSTOMER COMPLETION CONFIRMATION DEADLINE
+============================================================
+
+After provider submits job completion:
+- Day 1: Customer notification.
+- Day 3: First reminder.
+- Day 7: Second reminder.
+- Day 14: Status changes to "Pending Admin Review".
+
+Rules:
+- No automatic job completion by the system.
+- Admin reviews the case and may contact both parties.
+- Admin may confirm Job Completion after investigation.
+- Admin must record the decision and reason in the Audit Trail.
+
+============================================================
+9. RECTIFICATION REQUEST AND RESPONSE
+============================================================
+
+When customer selects "Request Rectification":
+1. Provider receives an in-app notification.
+2. Provider must respond.
+3. Provider may select:
+   - "Accept Rectification"; or
+   - "Reject Rectification" with a reason.
+4. If accepted, provider proposes a date and time.
+5. Customer must agree to the proposed schedule.
+6. Rectification is scheduled only after both parties agree.
+
+All requests, responses, schedule proposals and decisions must be stored in booking history and the Audit Trail.
+
+============================================================
+10. RECTIFICATION EXECUTION
+============================================================
+
+When provider attends for rectification:
+- GPS is mandatory.
+- Maximum radius: 100 metres from the customer's booking location.
+- Timestamp is automatic.
+- Location Picture is mandatory and captured using the in-app camera.
+- Digital Doorbell is sent to the customer.
+- Customer acknowledgement is mandatory.
+- Before Rectification picture is mandatory.
+- After Rectification picture is mandatory.
+- Pictures must be captured using the in-app camera only.
+
+After rectification work:
+1. Provider presses "Complete Rectification".
+2. After Rectification evidence is sent to the customer.
+3. Customer receives notification.
+4. Customer presses "Confirm Rectification".
+
+Rectification confirmation period:
+- Customer has 14 calendar days to confirm.
+- Reminder on Day 7, Day 12 and Day 14.
+- If no response by Day 14, case is referred to Admin.
+- No automatic case closure.
+- Admin action is required.
+
+============================================================
+11. TWO-WAY RATING SYSTEM — RATING ONLY
+============================================================
+
+Both parties may rate each other after the booking is completed:
+- Customer rates Provider.
+- Provider rates Customer.
+
+Rating format:
+- 1 to 5 stars.
+- One rating per party per booking.
+- No written review.
+- No text/comment field.
+- No public reply.
+- No typing is required.
+
+Editing:
+- Each party may edit their rating once within 7 days of original submission.
+- Original and edited rating history should be retained.
+
+Blind Rating:
+- Ratings remain hidden until both parties submit their ratings.
+- If both submit, both ratings are published.
+- If one party does not submit within 14 days, the rating already submitted is published.
+- A party cannot change a rating in response to seeing the other party's rating.
+
+Because the MVP uses rating-only feedback, written-review moderation and public replies are not required.
+
+============================================================
+12. RELATED EXISTING PROVIDER FLOW DECISIONS
+============================================================
+
+Provider verification:
+- Provider approval is required before receiving bookings.
+- Individual Provider and Registered Business have separate verification requirements.
+- Verification statuses:
+  Draft, Submitted, Under Review, Action Required, Resubmitted,
+  On Hold, Approved, Rejected.
+- On Hold requires an Admin reason, provider notification and audit trail.
+- Rejection reason is visible to provider; provider may correct and resubmit.
+- Account cannot receive bookings until approved and profile is complete.
+
+Expiring documents:
+- Reminders at 30 days, 14 days, 7 days before expiry, and on expiry day.
+- After expiry, mandatory eligibility documents block new bookings until renewed and verified.
+- Non-mandatory supporting documents do not automatically block the provider if eligibility remains satisfied.
+- Service-specific documents block only the related service category.
+- Existing bookings are not automatically cancelled.
+- Restrictions and reactivation are audit logged.
+
+Profile readiness:
+- After approval, provider completes profile, service categories, coverage, working days/hours and availability.
+- Account may be Approved but marked "Profile Incomplete".
+- Provider is not visible to customers and cannot receive requests until "Ready to Receive Requests".
+- Existing bookings remain accessible if provider later becomes Unavailable.
+
+Services and coverage:
+- Services without specific licence requirements may be added immediately.
+- Services requiring licence/competency verification require Admin approval.
+- Service removal is allowed, but existing bookings in that category must be completed first; history is retained.
+- Coverage can be changed within the pilot area without Admin approval.
+- Requests to cover areas outside the pilot require Admin approval.
+- Pilot locations: Jenjarom and Banting, Selangor.
+
+Availability:
+- Provider manages working days/hours, Available/Unavailable and temporary unavailable dates.
+- Unavailable providers receive no new requests and are not offered to customers.
+- Existing bookings and quotations still require management.
+- Changing to Unavailable does not cancel confirmed bookings.
+
+Booking responses:
+- Provider receives Dashboard, Push Notification and In-App Notification.
+- Provider manually responds to Instant Booking: Accept, Reject or Propose Alternative Schedule.
+
+Quotation:
+- Default validity: 14 calendar days.
+- Provider may revise before customer acceptance; each revision creates a new version and retains history.
+- Customer may request revisions without a fixed limit.
+- Provider must respond to each revision request and may accept or reject.
+- If rejected, original quote remains active.
+- Customer selects only one quote per request and only the current active version.
+- If a revision request is pending near expiry, quotation validity is extended by 7 days.
+- Repeated 7-day extensions are allowed while a revision request remains pending at expiry.
+- If provider does not respond by the end of the extension, request is automatically closed.
+
+Schedule negotiation:
+- After customer accepts a quote, provider must confirm the schedule before booking becomes Confirmed.
+- Provider may accept, reject or propose an alternative schedule.
+- Customer may accept or reject alternatives.
+- Unlimited alternative proposals until agreement.
+- If no agreement, either party may end negotiation and cancel with a reason.
+- Schedule is confirmed only after both parties agree.
+
+Provider cancellation:
+- Provider may cancel a confirmed booking with a reason.
+- Customer is notified and may complain.
+- Cancellation is recorded in provider performance history.
+- No automatic financial penalty.
+- Suggested reasons: Emergency/Personal Emergency, Illness, Vehicle Breakdown,
+  Unable to Perform Service, Customer Location Issue, Other.
+- Cancellation thresholds are listed in Section 1.
+
+Payment:
+- MVP payment method: Cash only.
+- Customer pays provider directly.
+- Provider records payment; customer confirms.
+- No payment gateway, escrow or platform commission in MVP.
+- Job status and payment status are separate.
+- Payment statuses: Unpaid, Pending Confirmation, Confirmed, Disputed,
+  Under Investigation, Resolved.
+- Customer may dispute provider's payment record; Admin investigates.
+- WeFix Home records statements and confirmations; it does not guarantee cash transfer.
+- Refunds are handled directly between customer and provider; no automatic refunds.
+- Future payment methods to study: FPX, debit/credit cards, DuitNow QR and TnG eWallet.
+
+Account management:
+- Provider may deactivate account, request deletion and reactivate.
+- 12 months without meaningful activity triggers automatic deactivation.
+- Login alone is not meaningful activity.
+- Meaningful activity includes profile/business updates, service/coverage management,
+  availability changes, booking responses, quotations, job and rectification management.
+- 2 years after deactivation without reactivation triggers automatic deletion,
+  subject to legally required retention of transaction, complaint and audit records.
+- Reminders are sent before automatic deactivation and deletion.
+- Reactivation verification depends on reason, document status and compliance issues.
+- Outstanding bookings, complaints and investigations must be handled before deletion.
+
+============================================================
+13. IMPORTANT IMPLEMENTATION NOTES / ITEMS TO VALIDATE
+============================================================
+
+These are implementation considerations, not additional Founder decisions:
+
+- Digital Doorbell delivery depends on push notification permissions and device sound settings.
+- The system should distinguish "notification dispatched", "delivered" where supported,
+  "opened" and "acknowledged". Do not treat dispatch as proof the customer heard the sound.
+- GPS accuracy and location permission failures need a controlled assistance/Admin path.
+- Define secure storage, access control and retention periods for location pictures and GPS data.
+- In-App Voice Call provider/technology, privacy disclosures and call metadata retention
+  need technical review before implementation.
+- Ensure the 3-unanswered-calls route and 10-minute no-contact route are implemented as
+  alternative conditions (OR), exactly as approved.
+- Confirm how "no call or message from customer" is measured, including messages sent
+  through the app and inbound/outbound call events.
+- The 100-metre geofence must use the booking address/location saved for that booking.
+- Admin decisions for completion, no-show and disputes must include reason and audit trail.
+- This document records decisions made in the conversation; it is not a substitute for
+  final PRD review, legal review, privacy review or technical acceptance testing.
+
+END OF DOCUMENT

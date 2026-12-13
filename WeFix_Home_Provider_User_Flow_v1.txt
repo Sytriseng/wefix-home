@@ -1,0 +1,272 @@
+WEFIX HOME PROVIDER USER FLOW v1 Working Draft | 11 December 2026
+
+PURPOSE This document consolidates the Provider User Flow decisions
+discussed for WeFix Home. It is a working draft for review before
+creating the final Provider User Flow diagram in Figma. It does not
+replace the approved PRD v1.1; any new workflow details should be
+treated as additional design decisions and checked against the PRD
+before final approval.
+
+1.  PROVIDER REGISTRATION & ONBOARDING
+
+Provider types: A. Individual Provider - Personal identity information -
+Contact information - Service information - Coverage area - Relevant
+competency/licence documents where applicable
+
+B. Registered Business - SSM registration - Authorised representative -
+Business contact information - Service categories - Coverage area -
+Relevant licences/certificates where applicable
+
+Proposed flow: Register Account -> Select Provider Type -> Complete
+Profile -> Upload Required Documents -> Submit Application -> Admin
+Verification -> Approval/Rejection -> Provider Account Activation.
+
+Provider must be approved before receiving new bookings or service
+requests.
+
+2.  PROVIDER DASHBOARD
+
+Main KPI cards: - New Requests - Active Bookings - Pending Quotations -
+Completed Jobs - Average Rating
+
+Other dashboard sections: - Recent Requests - Upcoming Bookings - Recent
+Notifications - Earnings Overview
+
+3.  SERVICE, COVERAGE & AVAILABILITY MANAGEMENT
+
+Provider can: - Manage service categories. - Manage coverage areas. -
+Set working days and working hours. - Set Available / Unavailable. - Set
+unavailable dates and temporary availability.
+
+Availability rules: - Available providers may receive new requests
+matching their service categories and coverage areas. - Unavailable
+providers do not receive new requests or new-request notifications and
+are not offered to customers for new requests. - Existing bookings and
+active quotations still need to be managed; changing to Unavailable does
+not cancel them. - Availability is informational and does not
+automatically confirm a booking.
+
+4.  REQUEST & BOOKING MANAGEMENT
+
+Notifications: - Push Notification - In-App Notification - Dashboard
+Notification
+
+Provider actions on a request: - Accept - Reject - Propose Alternative
+Schedule
+
+For Instant Booking, provider acceptance alone does not make the booking
+Confirmed. Schedule agreement by both parties is still required.
+
+5.  QUOTATION MANAGEMENT
+
+A quotation may include: - Job description - Scope of work - Proposed
+price - Proposed schedule - Terms and conditions - Validity period
+
+Quotation rules: - Initial validity: 14 calendar days. - Provider may
+revise a quotation before customer acceptance. - Customer may request a
+quotation revision. - No limit on customer revision requests. - Provider
+must respond to a revision request but may accept or reject it. - If
+provider rejects a revision request, the original quotation remains
+active, subject to its validity. - Each agreed revision creates a new
+quotation version. - Previous versions and changes are retained in the
+audit trail. - Customer can select only one quotation for a request and
+can accept only the latest active version. - If a revision request is
+still pending near quotation expiry, the quotation receives a
+7-calendar-day extension. - Repeated extensions are allowed without a
+fixed limit while the relevant revision request remains pending at
+expiry. - If provider does not respond by the end of the applicable
+extension, the revision request is automatically closed. The original
+quotation remains active if it is still within its validity period. -
+The extension does not mean the provider is obliged to accept the
+revision request.
+
+6.  SCHEDULE NEGOTIATION
+
+After customer accepts a quotation: 1. Provider receives a notification
+to confirm the proposed schedule. 2. Provider may accept the proposed
+schedule, reject it, or propose an alternative schedule. 3. Customer may
+accept or reject an alternative schedule. 4. Provider may propose
+alternative schedules without a fixed limit until both parties agree. 5.
+Booking becomes Confirmed only after both parties agree on the schedule.
+6. If no agreement is reached, either party may end the negotiation and
+cancel the booking, with the reason recorded. 7. Proposed schedules,
+rejections, acceptances, actor, date and time are retained in the audit
+trail.
+
+7.  JOB EXECUTION
+
+Job status flow: Confirmed -> Arrived -> Start Job -> In Progress ->
+Complete Job.
+
+Rules: - Provider presses Arrived upon reaching the customer’s
+location. - Arrived records arrival; it does not mean the job has
+started or is completed. - Provider presses Start Job when the actual
+work begins. - The system updates the job to In Progress. - Before
+pressing Complete Job, provider must upload at least one After photo. -
+Before photos are optional. - Additional photos are optional. - Evidence
+is associated with the Booking ID, provider identity, upload date and
+time. - Customer can view the evidence before confirming completion.
+
+8.  JOB COMPLETION & CUSTOMER CONFIRMATION
+
+After provider presses Complete Job: 1. Status becomes Pending Customer
+Confirmation. 2. Customer receives a notification to review the
+completed work. 3. Customer may Confirm Completion. 4. If the customer
+is not satisfied, they may Request Rectification or Raise a Complaint.
+5. If customer does not respond, the booking remains Pending Customer
+Confirmation until customer responds or Admin resolves the case. 6. No
+automatic completion after 48 hours.
+
+9.  RECTIFICATION MANAGEMENT
+
+Customer may submit a Request Rectification if work is incomplete or
+does not meet the agreed scope.
+
+Provider response: - Provider must respond to the request. - Provider
+may Accept Rectification or Reject Rectification with a reason. - If
+provider rejects or the issue is not resolved, customer may escalate
+through the Complaint Management System.
+
+If provider accepts: 1. Provider proposes a rectification date and time.
+2. Customer must agree to the proposed schedule. 3. Provider performs
+the rectification. 4. Provider presses Complete Rectification. 5.
+Customer reviews the result. 6. Customer presses Confirm Rectification.
+
+Rectification evidence: - Before Rectification photo: Optional. - After
+Rectification photo: Mandatory, minimum one image. - Additional photos:
+Optional. - Complete Rectification cannot be submitted without an After
+Rectification photo.
+
+Rectification confirmation period: - Customer has 14 calendar days to
+confirm after provider marks Complete Rectification. - Day 7: First
+reminder. - Day 12: Second reminder. - Day 14: Confirmation period ends
+and the case is referred to Admin. - No automatic closure. - If customer
+does not respond, the case remains pending for Admin action. - This
+14-day period is the customer’s response period, not a guarantee that
+the complaint must be resolved within 14 days.
+
+10. NO-SHOW REPORTING
+
+Both parties can report a no-show through the relevant booking: -
+Customer can use Report Provider No-Show. - Provider can use Report
+Customer No-Show.
+
+The report includes: - Reason - Description of the incident - Supporting
+evidence, if available
+
+The report is linked to the Booking ID and records the reporting party,
+date and time. Admin investigates. A report does not automatically mean
+the reported party is at fault.
+
+11. RATING & REVIEW
+
+After a booking is Completed: - Customer may provide a rating from 1 to
+5 stars. - Customer may write a review. - One booking can have one
+customer review. - Customer may edit the rating/review once only, within
+7 days of the original submission. - System retains the original and
+edited review versions. - Provider may submit one public reply. - Admin
+can review/manage reported reviews or replies. - Only customers with a
+genuine booking may submit a review.
+
+12. PAYMENT & FINANCIAL RECORDS
+
+MVP payment model: - Cash only. - Customer pays provider directly. -
+Provider records the payment. - Customer confirms the payment record. -
+No payment gateway in MVP. - No escrow. - 0% platform commission. -
+Refunds, if any, are handled directly between customer and provider;
+WeFix Home does not automatically process refunds.
+
+Payment flow: 1. Provider records payment amount and payment
+method/status. 2. Payment record becomes Pending Customer Confirmation.
+3. Customer reviews and confirms the record. 4. If customer agrees,
+status becomes Confirmed. 5. If customer disagrees, customer may Dispute
+Payment. 6. Admin investigates and records the resolution.
+
+Payment statuses: - Unpaid - Pending Confirmation - Confirmed -
+Disputed - Under Investigation - Resolved
+
+Important: Payment status is separate from job status. A job may be
+Completed while payment remains Unpaid, Pending Confirmation or
+Disputed. WeFix Home records the parties’ statements; it does not
+guarantee or independently verify that cash changed hands.
+
+Provider financial dashboard: - Total Earnings - Monthly Earnings -
+Completed Jobs - Paid Transactions - Unpaid Transactions - Pending
+Payment Confirmation - Disputed Payments
+
+Provider can export transaction reports: - PDF - Excel
+
+Transaction records may include: - Transaction ID - Booking ID -
+Customer - Service Category - Job Completion Date - Payment Amount -
+Payment Method - Payment Status - Provider Payment Record Date -
+Customer Confirmation Date
+
+Future payment roadmap: - MVP: Cash only. - Future research: FPX,
+debit/credit cards, DuitNow QR and Touch ’n Go eWallet. - Future
+upgrade: payment gateway integration, security, refunds, reconciliation
+and provider payouts. - Payment architecture must be reviewed before
+introducing online payments.
+
+13. PROVIDER ACCOUNT MANAGEMENT
+
+Provider account actions: - Update Profile - Change Password - Manage
+Documents - Manage Services - Deactivate Account - Request Account
+Deletion - Reactivate Account
+
+Inactivity policy: - Account is considered inactive after 12 consecutive
+months without meaningful activity. - Login alone does not count as
+meaningful activity. - Meaningful activity includes profile/business
+information updates, service or coverage management, availability
+management, responding to bookings, submitting/updating quotations, and
+managing jobs or rectification. - After 12 months without meaningful
+activity, system automatically deactivates the account. - Provider may
+request reactivation. - Reactivation verification depends on the
+deactivation reason, current documents and any compliance issues. -
+Provider can receive new requests only after account is approved and
+Active again. - If account is not reactivated within 2 years after
+deactivation, system automatically initiates account deletion. -
+Personal data eligible for deletion is deleted. - Records required for
+legal, transaction, complaint or audit purposes are retained for the
+applicable retention period. - The system should send reminders before
+automatic deactivation and deletion. - Manual deactivation and account
+deletion requests are also supported, subject to appropriate handling of
+outstanding bookings, complaints and investigations.
+
+14. OVERALL PROVIDER USER FLOW
+
+Register Account -> Select Provider Type -> Complete Onboarding ->
+Submit Application -> Admin Verification -> Approved / Active ->
+Provider Dashboard -> Manage Services, Coverage & Availability ->
+Receive Requests / Bookings -> Respond to Request -> Quotation (if
+applicable) -> Schedule Negotiation -> Booking Confirmed -> Arrived ->
+Start Job -> In Progress -> Complete Job + After Evidence -> Pending
+Customer Confirmation -> Customer Confirms Completion -> Payment
+Recording & Customer Confirmation -> Rating & Review -> Completed
+Booking
+
+Parallel workflows: - Quotation Revision - Schedule Negotiation -
+Rectification - Complaint Management - No-Show Reporting - Payment
+Disputes
+
+Account lifecycle: Active -> Deactivated -> Reactivated or Active ->
+Deactivated -> Deleted after 2 years without reactivation.
+
+15. ITEMS TO VERIFY BEFORE FINAL APPROVAL
+
+This is a working draft. The following items should be checked against
+the approved PRD v1.1 and clarified before the final Figma diagram: -
+Provider verification rejection and resubmission process. - Exact status
+names and allowed transitions for Instant Booking and Request
+Quotation. - Whether all quotation expiry-extension triggers and
+repeated-extension rules are technically and operationally
+appropriate. - Exact cancellation status and handling when schedule
+negotiation ends without agreement. - Whether location/GPS is collected
+at Arrived, and consent/permission requirements. - Handling when
+customer does not respond to Job Completion confirmation. - Complaint
+and rectification interaction, including whether a complaint can be
+opened while rectification is ongoing. - Payment recording fields,
+evidence, and customer confirmation/dispute handling. - Definition and
+tracking of meaningful provider activity. - Data retention, deletion
+exceptions and applicable legal requirements.
+
+END OF DOCUMENT
