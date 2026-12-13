@@ -8,9 +8,9 @@ This is the master milestone plan for WeFix Home, from project start through pub
 IMPORTANT TRACKING RULE
 -----------------------
 1. Do not rename, reorder, remove, or rewrite the milestones or tasks in this plan.
-2. When a task is genuinely completed and verified, change only its status from [ ] to [Done].
+2. When a task is genuinely completed and verified, change only its status from [Pending] to [Done].
 3. Do not mark a task [Done] merely because it has been discussed or planned.
-4. If work is blocked, leave it [ ] and record the blocker separately without changing the milestone plan.
+4. If work is blocked, leave it [Pending] and record the blocker separately without changing the milestone plan.
 5. Keep this file as the single source of truth for project progress.
 
 Project baseline
@@ -56,311 +56,311 @@ MILESTONE 0 — PROJECT FOUNDATION
 --------------------------------
 [Done] Create the private GitHub repository: wefix-home.
 [Done] Clone the repository to the local development computer.
-[Done] Verify GitHub remote, main branch, and clean working tree.
+[Pending] Verify GitHub remote, main branch, and clean working tree.
 [Done] Create the initial monorepo folder structure.
 [Done] Create the six documentation files in docs/.
-[ ] Create and maintain this master milestone tracker.
-[ ] Confirm the official product name, spelling, and brand direction.
-[ ] Confirm the initial pilot boundary and service coverage.
-[ ] Confirm the MVP business rules and exclusions.
-[ ] Confirm project ownership, decision-making, and access-control approach.
+[Done] Create and maintain this master milestone tracker.
+[Done] Confirm the official product name, spelling, and brand direction.
+[Done] Confirm the initial pilot boundary and service coverage.
+[Done] Confirm the MVP business rules and exclusions.
+[Done] Confirm project ownership, decision-making, and access-control approach.
 
 MILESTONE 1 — PRODUCT REQUIREMENTS AND SCOPE
 --------------------------------------------
-[ ] Complete docs/PRD.md.
-[ ] Define customer personas and their main needs.
-[ ] Define provider personas, including individual providers and registered businesses.
-[ ] Define admin user types and operational responsibilities.
-[ ] Document customer journey from discovery to completed service and review.
-[ ] Document provider journey from registration to job completion.
-[ ] Define instant-booking eligibility and required information.
-[ ] Define quotation-request workflow and quote comparison.
-[ ] Define booking statuses and allowed status transitions.
-[ ] Define cancellation, rescheduling, no-show, and refund/dispute boundaries.
-[ ] Define ratings, reviews, and customer feedback rules.
-[ ] Define MVP scope versus post-MVP features.
-[ ] Review and approve the PRD before implementation.
+[Done] Complete docs/PRD.md.
+[Done] Define customer personas and their main needs.
+[Done] Define provider personas, including individual providers and registered businesses.
+[Done] Define admin user types and operational responsibilities.
+[Done] Document customer journey from discovery to completed service and review.
+[Done] Document provider journey from registration to job completion.
+[Done] Define instant-booking eligibility and required information.
+[Done] Define quotation-request workflow and quote comparison.
+[Done] Define booking statuses and allowed status transitions.
+[Done] Define cancellation, rescheduling, no-show, and refund/dispute boundaries.
+[Done] Define ratings, reviews, and customer feedback rules.
+[Done] Define MVP scope versus post-MVP features.
+[Done] Review and approve the PRD before implementation.
 
 MILESTONE 2 — UX, UI AND BRAND DESIGN
 -------------------------------------
-[ ] Finalise WeFix Home logo and visual identity.
-[ ] Define brand colours, typography, icon style, and design guidelines.
-[ ] Create user flows for customer, provider, and admin.
-[ ] Create low-fidelity wireframes for all MVP screens.
-[ ] Design customer mobile app screens.
-[ ] Design customer website screens.
-[ ] Design provider mobile app screens.
-[ ] Design admin website screens.
-[ ] Define the admin mobile app scope and priority.
-[ ] Create a reusable UI component and design system.
-[ ] Review usability, accessibility, responsive layouts, and empty/error states.
-[ ] Approve the MVP designs before full frontend implementation.
+[In Progress] Finalise WeFix Home logo and visual identity.
+[In Progress] Define brand colours, typography, icon style, and design guidelines.
+[In Progress] Create user flows for customer, provider, and admin.
+[Pending] Create low-fidelity wireframes for all MVP screens.
+[Pending] Design customer mobile app screens.
+[Pending] Design customer website screens.
+[Pending] Design provider mobile app screens.
+[Pending] Design admin website screens.
+[In Progress] Define the admin mobile app scope and priority.
+[Pending] Create a reusable UI component and design system.
+[In Progress] Review usability, accessibility, responsive layouts, and empty/error states.
+[Pending] Approve the MVP designs before full frontend implementation.
 
 MILESTONE 3 — TECHNICAL ARCHITECTURE AND DEVELOPMENT ENVIRONMENT
 -----------------------------------------------------------------
-[ ] Complete docs/ARCHITECTURE.md.
-[ ] Define monorepo workspace and package-management approach.
-[ ] Define application boundaries and shared package responsibilities.
-[ ] Define backend modular structure and API conventions.
-[ ] Define environment strategy for local, staging, and production.
-[ ] Define secrets and environment-variable handling.
-[ ] Define logging, error handling, and monitoring approach.
-[ ] Define backup, recovery, and deployment approach.
-[ ] Create root project configuration and scripts.
-[ ] Configure formatting, linting, type checking, and basic code quality checks.
-[ ] Configure Git branching and pull-request workflow.
-[ ] Add and verify .gitignore rules for secrets, dependencies, builds, and local files.
-[ ] Confirm the architecture before implementing core modules.
+[Done] Complete docs/ARCHITECTURE.md.
+[In Progress] Define monorepo workspace and package-management approach.
+[Done] Define application boundaries and shared package responsibilities.
+[Done] Define backend modular structure and API conventions.
+[Done] Define environment strategy for local, staging, and production.
+[In Progress] Define secrets and environment-variable handling.
+[Done] Define logging, error handling, and monitoring approach.
+[Done] Define backup, recovery, and deployment approach.
+[Pending] Create root project configuration and scripts.
+[Pending] Configure formatting, linting, type checking, and basic code quality checks.
+[Pending] Configure Git branching and pull-request workflow.
+[Done] Add and verify .gitignore rules for secrets, dependencies, builds, and local files.
+[In Progress] Confirm the architecture before implementing core modules.
 
 MILESTONE 4 — DATABASE DESIGN AND SUPABASE FOUNDATION
 -----------------------------------------------------
-[ ] Complete docs/DATABASE_SCHEMA.md.
-[ ] Design users and account profiles.
-[ ] Design customer profiles and saved addresses.
-[ ] Design provider profiles and business information.
-[ ] Design provider service categories, service areas, and availability.
-[ ] Design service catalogue and pricing information.
-[ ] Design quotation requests and provider quotations.
-[ ] Design bookings and booking status history.
-[ ] Design job evidence, attachments, and completion records.
-[ ] Design reviews, ratings, complaints, and support records.
-[ ] Design notifications and audit logs.
-[ ] Define primary keys, foreign keys, indexes, constraints, and timestamps.
-[ ] Define Row Level Security (RLS) policies.
-[ ] Create the Supabase project and configure environments.
-[ ] Create database migrations.
-[ ] Create seed data for development and testing.
-[ ] Test database relationships, access rules, and migration process.
+[Pending] Complete docs/DATABASE_SCHEMA.md.
+[Pending] Design users and account profiles.
+[Pending] Design customer profiles and saved addresses.
+[Pending] Design provider profiles and business information.
+[Pending] Design provider service categories, service areas, and availability.
+[Pending] Design service catalogue and pricing information.
+[Pending] Design quotation requests and provider quotations.
+[Pending] Design bookings and booking status history.
+[Pending] Design job evidence, attachments, and completion records.
+[Pending] Design reviews, ratings, complaints, and support records.
+[Pending] Design notifications and audit logs.
+[Pending] Define primary keys, foreign keys, indexes, constraints, and timestamps.
+[Pending] Define Row Level Security (RLS) policies.
+[Blocked] Create the Supabase project and configure environments.
+[Blocked] Create database migrations.
+[Blocked] Create seed data for development and testing.
+[Blocked] Test database relationships, access rules, and migration process.
 
 MILESTONE 5 — AUTHENTICATION, ACCOUNTS AND ACCESS CONTROL
 ---------------------------------------------------------
-[ ] Implement Supabase Auth integration.
-[ ] Implement customer registration, login, logout, and password recovery.
-[ ] Implement provider registration and login.
-[ ] Implement admin authentication with stronger access controls.
-[ ] Define account verification and activation states.
-[ ] Implement role-based access control (RBAC).
-[ ] Complete docs/RBAC.md.
-[ ] Implement permissions for Super Admin, Admin, Customer Support, Verification Officer, Complaint Officer, and Operations Officer.
-[ ] Separate provider permissions from platform-admin permissions.
-[ ] Restrict access to data according to role and ownership.
-[ ] Add audit logging for sensitive administrative actions.
-[ ] Test authentication, authorization, and account lifecycle.
+[Pending] Implement Supabase Auth integration.
+[Pending] Implement customer registration, login, logout, and password recovery.
+[Pending] Implement provider registration and login.
+[Pending] Implement admin authentication with stronger access controls.
+[Pending] Define account verification and activation states.
+[Pending] Implement role-based access control (RBAC).
+[Pending] Complete docs/RBAC.md.
+[Pending] Implement permissions for Super Admin, Admin, Customer Support, Verification Officer, Complaint Officer, and Operations Officer.
+[Pending] Separate provider permissions from platform-admin permissions.
+[Pending] Restrict access to data according to role and ownership.
+[Pending] Add audit logging for sensitive administrative actions.
+[Pending] Test authentication, authorization, and account lifecycle.
 
 MILESTONE 6 — BACKEND CORE AND API
 ----------------------------------
-[ ] Set up the Node.js, Express, and TypeScript backend.
-[ ] Define and complete docs/API_SPECIFICATION.md.
-[ ] Implement API validation and consistent response formats.
-[ ] Implement authentication middleware.
-[ ] Implement authorization and permission middleware.
-[ ] Implement user and profile APIs.
-[ ] Implement provider and service catalogue APIs.
-[ ] Implement service-area and location APIs.
-[ ] Implement quotation APIs.
-[ ] Implement booking APIs.
-[ ] Implement upload and file-metadata APIs.
-[ ] Implement review and complaint APIs.
-[ ] Implement notification APIs.
-[ ] Implement admin-operation APIs.
-[ ] Add API documentation.
-[ ] Add automated backend tests.
-[ ] Verify error handling, input validation, and access restrictions.
+[Pending] Set up the Node.js, Express, and TypeScript backend.
+[Pending] Define and complete docs/API_SPECIFICATION.md.
+[Pending] Implement API validation and consistent response formats.
+[Pending] Implement authentication middleware.
+[Pending] Implement authorization and permission middleware.
+[Pending] Implement user and profile APIs.
+[Pending] Implement provider and service catalogue APIs.
+[Pending] Implement service-area and location APIs.
+[Pending] Implement quotation APIs.
+[Pending] Implement booking APIs.
+[Pending] Implement upload and file-metadata APIs.
+[Pending] Implement review and complaint APIs.
+[Pending] Implement notification APIs.
+[Pending] Implement admin-operation APIs.
+[Pending] Add API documentation.
+[Pending] Add automated backend tests.
+[Pending] Verify error handling, input validation, and access restrictions.
 
 MILESTONE 7 — CUSTOMER EXPERIENCE
 ----------------------------------
-[ ] Build customer mobile app foundation.
-[ ] Build customer website foundation.
-[ ] Implement customer onboarding and profile management.
-[ ] Implement address management and location selection.
-[ ] Implement service-category browsing.
-[ ] Implement provider search and filtering.
-[ ] Display provider profiles, service coverage, and relevant trust information.
-[ ] Implement instant booking for eligible services.
-[ ] Implement quotation requests for jobs requiring assessment.
-[ ] Allow customers to review and compare received quotations.
-[ ] Implement booking details and booking history.
-[ ] Implement booking status updates.
-[ ] Implement customer-provider communication.
-[ ] Implement notifications.
-[ ] Implement job completion confirmation and evidence viewing.
-[ ] Implement ratings and reviews.
-[ ] Test the complete customer journey on mobile and web.
+[Pending] Build customer mobile app foundation.
+[Pending] Build customer website foundation.
+[Pending] Implement customer onboarding and profile management.
+[Pending] Implement address management and location selection.
+[Pending] Implement service-category browsing.
+[Pending] Implement provider search and filtering.
+[Pending] Display provider profiles, service coverage, and relevant trust information.
+[Pending] Implement instant booking for eligible services.
+[Pending] Implement quotation requests for jobs requiring assessment.
+[Pending] Allow customers to review and compare received quotations.
+[Pending] Implement booking details and booking history.
+[Pending] Implement booking status updates.
+[Pending] Implement customer-provider communication.
+[Pending] Implement notifications.
+[Pending] Implement job completion confirmation and evidence viewing.
+[Pending] Implement ratings and reviews.
+[Pending] Test the complete customer journey on mobile and web.
 
 MILESTONE 8 — PROVIDER EXPERIENCE
 ---------------------------------
-[ ] Build provider mobile app foundation.
-[ ] Implement provider onboarding.
-[ ] Implement individual-provider and registered-business profiles.
-[ ] Implement provider identity/business verification submission.
-[ ] Implement service-category selection.
-[ ] Implement service-area configuration.
-[ ] Implement availability management.
-[ ] Implement provider service descriptions and pricing.
-[ ] Implement incoming instant-booking requests.
-[ ] Implement accept/reject workflow.
-[ ] Implement quotation preparation and submission.
-[ ] Implement job scheduling and status updates.
-[ ] Implement upload of before-and-after photos and job evidence.
-[ ] Implement completion submission.
-[ ] Implement provider booking history.
-[ ] Implement provider notifications.
-[ ] Test the complete provider journey.
+[Pending] Build provider mobile app foundation.
+[Pending] Implement provider onboarding.
+[Pending] Implement individual-provider and registered-business profiles.
+[Pending] Implement provider identity/business verification submission.
+[Pending] Implement service-category selection.
+[Pending] Implement service-area configuration.
+[Pending] Implement availability management.
+[Pending] Implement provider service descriptions and pricing.
+[Pending] Implement incoming instant-booking requests.
+[Pending] Implement accept/reject workflow.
+[Pending] Implement quotation preparation and submission.
+[Pending] Implement job scheduling and status updates.
+[Pending] Implement upload of before-and-after photos and job evidence.
+[Pending] Implement completion submission.
+[Pending] Implement provider booking history.
+[Pending] Implement provider notifications.
+[Pending] Test the complete provider journey.
 
 MILESTONE 9 — ADMIN OPERATIONS AND CONTROL CENTRE
 -------------------------------------------------
-[ ] Build admin website foundation.
-[ ] Implement admin dashboard and operational overview.
-[ ] Implement customer management.
-[ ] Implement provider management.
-[ ] Implement provider verification review and decisions.
-[ ] Implement service-category and service-catalogue management.
-[ ] Implement service-area management.
-[ ] Implement booking monitoring and intervention tools.
-[ ] Implement quotation and job monitoring.
-[ ] Implement complaint and support case management.
-[ ] Implement account suspension and reinstatement controls.
-[ ] Implement admin activity and audit-log views.
-[ ] Implement operational reports and basic analytics.
-[ ] Apply role-based access to every admin module.
-[ ] Test admin workflows and permission boundaries.
+[Pending] Build admin website foundation.
+[Pending] Implement admin dashboard and operational overview.
+[Pending] Implement customer management.
+[Pending] Implement provider management.
+[Pending] Implement provider verification review and decisions.
+[Pending] Implement service-category and service-catalogue management.
+[Pending] Implement service-area management.
+[Pending] Implement booking monitoring and intervention tools.
+[Pending] Implement quotation and job monitoring.
+[Pending] Implement complaint and support case management.
+[Pending] Implement account suspension and reinstatement controls.
+[Pending] Implement admin activity and audit-log views.
+[Pending] Implement operational reports and basic analytics.
+[Pending] Apply role-based access to every admin module.
+[Pending] Test admin workflows and permission boundaries.
 
 MILESTONE 10 — TRUST, SAFETY, SUPPORT AND COMPLAINTS
 ---------------------------------------------------
-[ ] Define provider verification requirements and evidence.
-[ ] Define customer and provider terms, responsibilities, and disclaimers.
-[ ] Define service completion and evidence requirements.
-[ ] Define complaint categories, severity, and response workflow.
-[ ] Implement complaint submission and case tracking.
-[ ] Implement internal case notes and resolution records.
-[ ] Define cancellation, no-show, and service-quality escalation procedures.
-[ ] Define review moderation and abuse-reporting process.
-[ ] Define privacy, personal-data handling, and retention requirements.
-[ ] Define prohibited services and unacceptable conduct.
-[ ] Add user reporting and account enforcement mechanisms.
-[ ] Review trust and safety procedures before pilot launch.
+[Done] Define provider verification requirements and evidence.
+[Pending] Define customer and provider terms, responsibilities, and disclaimers.
+[Done] Define service completion and evidence requirements.
+[In Progress] Define complaint categories, severity, and response workflow.
+[Pending] Implement complaint submission and case tracking.
+[Pending] Implement internal case notes and resolution records.
+[Done] Define cancellation, no-show, and service-quality escalation procedures.
+[Done] Define review moderation and abuse-reporting process.
+[In Progress] Define privacy, personal-data handling, and retention requirements.
+[Pending] Define prohibited services and unacceptable conduct.
+[Pending] Add user reporting and account enforcement mechanisms.
+[In Progress] Review trust and safety procedures before pilot launch.
 
 MILESTONE 11 — MAPS, FILES AND NOTIFICATIONS INTEGRATION
 -------------------------------------------------------
-[ ] Configure Google Maps Platform.
-[ ] Implement address search and map selection.
-[ ] Implement service-area and distance checks.
-[ ] Configure Supabase Storage buckets and access policies.
-[ ] Implement secure upload and retrieval of job evidence.
-[ ] Configure Firebase Cloud Messaging.
-[ ] Implement push notifications for important booking events.
-[ ] Implement in-app notification history.
-[ ] Test location accuracy, file permissions, and notification delivery.
-[ ] Review third-party API usage, quotas, and costs.
+[Blocked] Configure Google Maps Platform.
+[Pending] Implement address search and map selection.
+[Pending] Implement service-area and distance checks.
+[Blocked] Configure Supabase Storage buckets and access policies.
+[Pending] Implement secure upload and retrieval of job evidence.
+[Blocked] Configure Firebase Cloud Messaging.
+[Pending] Implement push notifications for important booking events.
+[Pending] Implement in-app notification history.
+[Pending] Test location accuracy, file permissions, and notification delivery.
+[Pending] Review third-party API usage, quotas, and costs.
 
 MILESTONE 12 — ADMIN MOBILE APP
 -------------------------------
-[ ] Confirm the minimum admin-mobile functions needed for launch.
-[ ] Build admin mobile app foundation.
-[ ] Implement secure admin login.
-[ ] Implement urgent booking and complaint alerts.
-[ ] Implement provider verification alerts.
-[ ] Implement limited booking and complaint monitoring.
-[ ] Implement only approved administrative actions.
-[ ] Enforce the same RBAC and audit-log requirements as admin web.
-[ ] Test mobile security and operational usability.
+[Pending] Confirm the minimum admin-mobile functions needed for launch.
+[Pending] Build admin mobile app foundation.
+[Pending] Implement secure admin login.
+[Pending] Implement urgent booking and complaint alerts.
+[Pending] Implement provider verification alerts.
+[Pending] Implement limited booking and complaint monitoring.
+[Pending] Implement only approved administrative actions.
+[Pending] Enforce the same RBAC and audit-log requirements as admin web.
+[Pending] Test mobile security and operational usability.
 
 MILESTONE 13 — QUALITY ASSURANCE, SECURITY AND PERFORMANCE
 ----------------------------------------------------------
-[ ] Prepare test plans and acceptance criteria for all MVP workflows.
-[ ] Run unit tests.
-[ ] Run integration tests.
-[ ] Run end-to-end tests for customer journeys.
-[ ] Run end-to-end tests for provider journeys.
-[ ] Run end-to-end tests for admin journeys.
-[ ] Test role and data-isolation boundaries.
-[ ] Test RLS and API authorization.
-[ ] Test file-upload security and access permissions.
-[ ] Test form validation and error handling.
-[ ] Test responsive web layouts and supported mobile devices.
-[ ] Test slow network, interrupted connection, and retry behaviour.
-[ ] Test backup and recovery procedures.
-[ ] Review dependency vulnerabilities and exposed secrets.
-[ ] Conduct security review and resolve critical/high findings.
-[ ] Conduct performance checks and fix launch-blocking issues.
-[ ] Complete user acceptance testing (UAT).
-[ ] Obtain approval to proceed to pilot.
+[Pending] Prepare test plans and acceptance criteria for all MVP workflows.
+[Pending] Run unit tests.
+[Pending] Run integration tests.
+[Pending] Run end-to-end tests for customer journeys.
+[Pending] Run end-to-end tests for provider journeys.
+[Pending] Run end-to-end tests for admin journeys.
+[Pending] Test role and data-isolation boundaries.
+[Pending] Test RLS and API authorization.
+[Pending] Test file-upload security and access permissions.
+[Pending] Test form validation and error handling.
+[Pending] Test responsive web layouts and supported mobile devices.
+[Pending] Test slow network, interrupted connection, and retry behaviour.
+[Pending] Test backup and recovery procedures.
+[Pending] Review dependency vulnerabilities and exposed secrets.
+[Pending] Conduct security review and resolve critical/high findings.
+[Pending] Conduct performance checks and fix launch-blocking issues.
+[Pending] Complete user acceptance testing (UAT).
+[Pending] Obtain approval to proceed to pilot.
 
 MILESTONE 14 — PILOT READINESS
 ------------------------------
-[ ] Prepare staging environment.
-[ ] Prepare production environment.
-[ ] Configure production database, storage, authentication, and integrations.
-[ ] Configure domain, SSL, and deployment pipeline.
-[ ] Prepare privacy policy and terms of service.
-[ ] Prepare customer and provider onboarding guidance.
-[ ] Prepare admin operating procedures and support scripts.
-[ ] Prepare provider verification checklist.
-[ ] Recruit initial providers in Jenjarom and Banting.
-[ ] Confirm provider coverage for the five initial service categories.
-[ ] Test sample service listings, prices, and quotation flows.
-[ ] Prepare pilot customer recruitment and feedback process.
-[ ] Prepare incident, complaint, and escalation contacts.
-[ ] Run a final pre-pilot checklist.
-[ ] Approve controlled pilot launch.
+[Pending] Prepare staging environment.
+[Pending] Prepare production environment.
+[Pending] Configure production database, storage, authentication, and integrations.
+[Pending] Configure domain, SSL, and deployment pipeline.
+[Pending] Prepare privacy policy and terms of service.
+[Pending] Prepare customer and provider onboarding guidance.
+[Pending] Prepare admin operating procedures and support scripts.
+[Pending] Prepare provider verification checklist.
+[Pending] Recruit initial providers in Jenjarom and Banting.
+[Pending] Confirm provider coverage for the five initial service categories.
+[Pending] Test sample service listings, prices, and quotation flows.
+[Pending] Prepare pilot customer recruitment and feedback process.
+[Pending] Prepare incident, complaint, and escalation contacts.
+[Pending] Run a final pre-pilot checklist.
+[Pending] Approve controlled pilot launch.
 
 MILESTONE 15 — CLOSED PILOT
 ---------------------------
-[ ] Onboard a controlled group of pilot providers.
-[ ] Onboard a controlled group of pilot customers.
-[ ] Run real instant-booking scenarios.
-[ ] Run real quotation-request scenarios.
-[ ] Monitor provider response and acceptance.
-[ ] Monitor booking completion and cancellations.
-[ ] Monitor customer and provider support cases.
-[ ] Collect customer feedback.
-[ ] Collect provider feedback.
-[ ] Record bugs, usability issues, and operational gaps.
-[ ] Review pilot performance against agreed success measures.
-[ ] Prioritise and implement pilot fixes.
-[ ] Re-test all affected workflows.
-[ ] Obtain approval to move from closed pilot to public-launch preparation.
+[Pending] Onboard a controlled group of pilot providers.
+[Pending] Onboard a controlled group of pilot customers.
+[Pending] Run real instant-booking scenarios.
+[Pending] Run real quotation-request scenarios.
+[Pending] Monitor provider response and acceptance.
+[Pending] Monitor booking completion and cancellations.
+[Pending] Monitor customer and provider support cases.
+[Pending] Collect customer feedback.
+[Pending] Collect provider feedback.
+[Pending] Record bugs, usability issues, and operational gaps.
+[Pending] Review pilot performance against agreed success measures.
+[Pending] Prioritise and implement pilot fixes.
+[Pending] Re-test all affected workflows.
+[Pending] Obtain approval to move from closed pilot to public-launch preparation.
 
 MILESTONE 16 — PUBLIC LAUNCH PREPARATION
 ----------------------------------------
-[ ] Freeze the launch scope and release candidate.
-[ ] Complete final regression testing.
-[ ] Resolve all launch-blocking defects.
-[ ] Verify production backups and recovery.
-[ ] Verify monitoring, alerts, and error reporting.
-[ ] Verify privacy policy, terms, and consent flows.
-[ ] Verify customer and provider support channels.
-[ ] Verify provider availability and coverage in launch areas.
-[ ] Prepare website content, FAQs, and onboarding materials.
-[ ] Prepare launch announcements and marketing materials.
-[ ] Prepare admin staffing and escalation coverage.
-[ ] Prepare rollback and incident-response plan.
-[ ] Complete final go/no-go review.
-[ ] Approve public launch.
+[Pending] Freeze the launch scope and release candidate.
+[Pending] Complete final regression testing.
+[Pending] Resolve all launch-blocking defects.
+[Pending] Verify production backups and recovery.
+[Pending] Verify monitoring, alerts, and error reporting.
+[Pending] Verify privacy policy, terms, and consent flows.
+[Pending] Verify customer and provider support channels.
+[Pending] Verify provider availability and coverage in launch areas.
+[Pending] Prepare website content, FAQs, and onboarding materials.
+[Pending] Prepare launch announcements and marketing materials.
+[Pending] Prepare admin staffing and escalation coverage.
+[Pending] Prepare rollback and incident-response plan.
+[Pending] Complete final go/no-go review.
+[Pending] Approve public launch.
 
 MILESTONE 17 — PUBLIC LAUNCH
 ----------------------------
-[ ] Deploy the approved release to production.
-[ ] Publish customer website.
-[ ] Release customer mobile app through the selected distribution channels.
-[ ] Release provider mobile app through the selected distribution channels.
-[ ] Enable public customer registration in the approved launch areas.
-[ ] Enable provider onboarding in the approved launch areas.
-[ ] Announce the WeFix Home public launch.
-[ ] Monitor production health, bookings, and errors.
-[ ] Monitor customer and provider support requests.
-[ ] Resolve critical launch issues.
-[ ] Confirm the public-launch review and handover to ongoing operations.
+[Pending] Deploy the approved release to production.
+[Pending] Publish customer website.
+[Pending] Release customer mobile app through the selected distribution channels.
+[Pending] Release provider mobile app through the selected distribution channels.
+[Pending] Enable public customer registration in the approved launch areas.
+[Pending] Enable provider onboarding in the approved launch areas.
+[Pending] Announce the WeFix Home public launch.
+[Pending] Monitor production health, bookings, and errors.
+[Pending] Monitor customer and provider support requests.
+[Pending] Resolve critical launch issues.
+[Pending] Confirm the public-launch review and handover to ongoing operations.
 
 POST-LAUNCH — NOT PART OF THE PRE-LAUNCH COMPLETION GATE
 -------------------------------------------------------
 These items are future improvements. They do not replace or alter the milestones above.
-[ ] Review launch metrics and user feedback.
-[ ] Improve provider matching and service discovery.
-[ ] Expand service categories after operational readiness.
-[ ] Expand coverage beyond Jenjarom and Banting.
-[ ] Evaluate optional advertising, sponsorship, affiliate, or B2B revenue.
-[ ] Evaluate emergency-request features with appropriate safeguards.
-[ ] Plan future enhancements based on evidence and user demand.
+[Pending] Review launch metrics and user feedback.
+[Pending] Improve provider matching and service discovery.
+[Pending] Expand service categories after operational readiness.
+[Pending] Expand coverage beyond Jenjarom and Banting.
+[Pending] Evaluate optional advertising, sponsorship, affiliate, or B2B revenue.
+[Pending] Evaluate emergency-request features with appropriate safeguards.
+[Pending] Plan future enhancements based on evidence and user demand.
 
 END OF MASTER MILESTONE TRACKER
