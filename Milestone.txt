@@ -1,6 +1,296 @@
 WEFIX HOME — MASTER MILESTONE TRACKER
 =====================================
 
+CURRENT AUDIT — 17 DECEMBER 2026
+--------------------------------
+
+Project overview
+----------------
+Project: WeFix Home
+Current phase: Pre-development; product and technical design documents are prepared but not fully reviewed/approved.
+Overall status: PARTIALLY DONE — no application, backend, database migration, integration, or automated test implementation is present.
+Last audited: 17 December 2026 (repository state and working-tree files).
+
+Audit basis and status authority
+-------------------------------
+The audit checked the canonical milestone list, current files and Git status/history. It did not treat a document, directory, or prior tracker checkbox as proof of implementation, testing, or approval. The milestone dashboard and detailed audit below are authoritative current statuses. The original task descriptions and their prior checkbox labels are retained later as scope/history; do not use those prior labels in place of this audit.
+
+Evidence observed:
+- `git status --short`: worktree has existing modified documentation and untracked `docs/ERD.md`; it is not clean.
+- `git log`: current `main` and `origin/main` point to `69c5b35`; recent history contains four commits.
+- `apps/`, `server/`, `packages/`, `database/migrations/`, and `database/seeds/` contain zero files. No package manifests, source files, migrations, seeds, or tests are present.
+- `docs/PRD.md` v1.5, `docs/ARCHITECTURE.md` v1.5, `docs/DATABASE_SCHEMA.md` v1.29, `docs/ERD.md` v1.0, and `docs/API_SPECIFICATION.md` v1.0 contain design material. Their statuses are draft/pending review; the ERD is untracked.
+- `docs/RBAC.md` and `docs/ROADMAP.md` are empty. `docs/DEVELOPMENT_READINESS_REVIEW.md` contains stale claims that the architecture/schema/API documents are empty and commission is 0%.
+- Repository-wide search found no F-01–F-12 finding register. The PRD contains separate Founder Decision IDs FD-01–FD-17; these are not evidence of F-01–F-12 status.
+
+Milestone summary dashboard
+---------------------------
+The count includes the 18 numbered parent milestones (0–17) and the 10 numbered Milestone 4 subphases (4.1–4.10). The Post-Launch list is an unnumbered future-work section and is excluded. No parent heading is counted twice.
+
+| Milestone | Description | Status | Completion type | Evidence |
+|---|---|---|---|---|
+| 0 | Project Foundation | PARTIALLY DONE | Repository and documentation foundation only | Git history, `origin`, directory structure; worktree not clean |
+| 1 | Product Requirements and Scope | PENDING REVIEW / FOUNDER APPROVAL | PRD documentation; approval/technical review pending | `docs/PRD.md` v1.5 is Draft |
+| 2 | UX, UI and Brand Design | PARTIALLY DONE | Brand/reference and flow documentation only | `docs/BRAND_IDENTITY.md`, `docs/FIGMA_DESIGN_REFERENCE.md`, assets and flow drafts; no approved screen designs |
+| 3 | Technical Architecture and Development Environment | PARTIALLY DONE | Architecture documentation only | `docs/ARCHITECTURE.md` v1.5 is Draft; no project tooling/configuration |
+| 4 | Database Design and Supabase Foundation | PARTIALLY DONE | Design documentation only; database foundation not implemented | Schema/ERD/API drafts; migration, seed and application directories empty |
+| 4.1 | Architecture | PENDING REVIEW / FOUNDER APPROVAL | Documentation prepared | `docs/ARCHITECTURE.md` v1.5, Draft |
+| 4.2 | Database Schema Design | PENDING REVIEW / FOUNDER APPROVAL | Documentation prepared | `docs/DATABASE_SCHEMA.md` v1.29, Draft; 63 proposed application tables |
+| 4.3 | Database Relationship & ERD | PENDING REVIEW / FOUNDER APPROVAL | Documentation prepared | `docs/ERD.md` v1.0, Draft and untracked |
+| 4.4 | API Specification | PENDING REVIEW / FOUNDER APPROVAL | Documentation prepared | `docs/API_SPECIFICATION.md` v1.0, Draft; no routes implemented |
+| 4.5 | RBAC | BLOCKED | No approved permission map or implementation | `docs/RBAC.md` is empty; permission grants await Founder approval |
+| 4.6 | Security | PENDING IMPLEMENTATION | Security design references exist; controls/review are not implemented | PRD, Architecture, Schema and API security sections; no code/tests |
+| 4.7 | Environment | PENDING IMPLEMENTATION | Environment strategy documented; no configuration created | Architecture guidance; no manifests, environment files or deployment config |
+| 4.8 | Supabase | BLOCKED | Not provisioned or implemented | No project evidence, migrations, seeds, RLS deployment or tests |
+| 4.9 | Testing / CI | PENDING | Not started | No test files, runner, package scripts or CI configuration |
+| 4.10 | Approval | BLOCKED | Technical baseline approvals not evidenced | Design documents remain Draft; no technical approval record |
+| 5 | Authentication, Accounts and Access Control | BLOCKED | Implementation not started | No auth/backend source; depends on RBAC and Supabase foundation |
+| 6 | Backend Core and API | BLOCKED | Specification only; implementation not started | API spec exists; `server/` is empty |
+| 7 | Customer Experience | BLOCKED | Product/design documentation only; implementation not started | `apps/customer-mobile/` and `apps/customer-web/` are empty |
+| 8 | Provider Experience | BLOCKED | Flow/design documentation only; implementation not started | `apps/provider-mobile/` is empty; no provider application code |
+| 9 | Admin Operations and Control Centre | BLOCKED | Requirements/design documentation only; implementation not started | `apps/admin-web/` is empty; RBAC is unresolved |
+| 10 | Trust, Safety, Support and Complaints | PARTIALLY DONE | Policies documented in draft form; implementation and remaining policies pending | PRD and Schema sections; no operational application or legal/retention evidence |
+| 11 | Maps, Files and Notifications Integration | BLOCKED | No integrations configured or implemented | No credentials/configuration/source; Storage/RLS and vendor setup absent |
+| 12 | Admin Mobile App | BLOCKED | Scope/design references only; implementation not started | `apps/admin-mobile/` is empty; scope and RBAC dependencies remain |
+| 13 | Quality Assurance, Security and Performance | PENDING | No test or review execution evidence | No test files/reports, security assessment, UAT or performance results |
+| 14 | Pilot Readiness | BLOCKED | Not started; prerequisite product and infrastructure work absent | No environments, operational runbooks, pilot recruitment or readiness evidence |
+| 15 | Closed Pilot | BLOCKED | Not started; requires approved pilot readiness | No pilot activity, cohort evidence, results or approval |
+| 16 | Public Launch Preparation | BLOCKED | Not started; requires successful pilot and release approval | No release candidate, production verification or go/no-go evidence |
+| 17 | Public Launch | BLOCKED | Not started; requires approved launch | No deployment or public-launch evidence |
+
+Detailed milestone audit
+------------------------
+
+### Milestone 0 — Project Foundation
+Objective/deliverables: Private repository, local clone, initial monorepo folders, documentation, tracker, and agreed baseline.
+Completed/evidence: Current repository, `origin` remote, `main` branch, Git history, project folders, brand assets and milestone documents are present.
+Outstanding/dependencies: Working tree is not clean; do not represent the repository as clean. Some original repository claims (such as the original clone action) cannot be proven from current files alone.
+Status: PARTIALLY DONE.
+Next action: Finish and review authorized documentation changes, then verify a clean working tree.
+
+### Milestone 1 — Product Requirements and Scope
+Objective/deliverables: Approved PRD, personas, workflows, MVP boundary, and product acceptance requirements.
+Completed/evidence: `docs/PRD.md` v1.5 documents the marketplace, requirements, business model and FD-01–FD-17 decision register.
+Outstanding/dependencies: PRD is Draft — Pending Technical Review and Founder Approval; unresolved technical and Founder decisions remain. The document records specific Founder decisions as approved, but no separate approval artifact for the PRD release was found.
+Status: PENDING REVIEW / FOUNDER APPROVAL.
+Next action: Conduct independent PRD review, resolve listed questions and record approval without changing approved decisions.
+
+### Milestone 2 — UX, UI and Brand Design
+Objective/deliverables: Approved visual identity, user flows, wireframes, application screens and reusable design system.
+Completed/evidence: `docs/BRAND_IDENTITY.md`, `docs/FIGMA_DESIGN_REFERENCE.md`, supplied logo assets, and user-flow/Founder-decision text files exist.
+Outstanding/dependencies: No verified low-fidelity wireframes, completed customer/provider/admin screens, component library, accessibility review or Founder-approved reconciliation of the Figma and logo palettes.
+Status: PARTIALLY DONE.
+Next action: Reconcile the palette with Founder approval, complete screen designs and document review/acceptance evidence.
+
+### Milestone 3 — Technical Architecture and Development Environment
+Objective/deliverables: Approved architecture, workspace/tooling, environment/secrets approach, code-quality tools and Git workflow.
+Completed/evidence: `docs/ARCHITECTURE.md` v1.5 describes boundaries, stack, modular-monolith design, environments, security, operations and ADRs. Empty application/package/server directories exist.
+Outstanding/dependencies: Architecture remains Draft; no package manager/workspaces, manifests, scripts, environment configuration, secret handling implementation, lint/type-check/test tooling, or branch/PR workflow configuration exists.
+Status: PARTIALLY DONE.
+Next action: Review and approve architecture; then select and configure workspace/tooling before application implementation.
+
+### Milestone 4 — Database Design and Supabase Foundation
+Objective/deliverables: Schema, relationships, constraints, RLS, Supabase projects, migrations, seeds and database verification.
+Completed/evidence: Schema v1.29, ERD v1.0 and API v1.0 design documents exist; schema documents 63 proposed application tables and the ERD maps relationships.
+Outstanding/dependencies: Reviews/approvals are pending; ERD is untracked; `database/migrations/` and `database/seeds/` are empty; no Supabase project, schema deployment, RLS, seed data or database tests are evidenced.
+Status: PARTIALLY DONE.
+Next action: Independently review and approve 4.1–4.4; resolve RBAC and platform decisions before deploying database controls.
+
+### Milestone 4.1 — Architecture
+Objective/deliverables: Architecture documentation and its technical/Founder approval.
+Completed/evidence: `docs/ARCHITECTURE.md` v1.5 contains the proposed system design and ADRs.
+Outstanding/dependencies: Document status is Draft; open ADRs/technical details and independent review remain.
+Status: PENDING REVIEW / FOUNDER APPROVAL.
+Next action: Review architecture assumptions and record technical and Founder approval.
+
+### Milestone 4.2 — Database Schema Design
+Objective/deliverables: Schema design, constraints, indexing, lifecycle, RLS, and review/approval.
+Completed/evidence: `docs/DATABASE_SCHEMA.md` v1.29 documents 63 proposed application tables, constraints and access rules.
+Outstanding/dependencies: No independent technical validation, Founder approval, migration, deployed RLS or database tests.
+Status: PENDING REVIEW / FOUNDER APPROVAL.
+Next action: Complete independent PostgreSQL/Supabase compatibility and integrity review; then record approval.
+
+### Milestone 4.3 — Database Relationship & ERD
+Objective/deliverables: Relationship diagrams/register cross-checked against the schema.
+Completed/evidence: `docs/ERD.md` v1.0 documents the 63-table inventory and relationship registers.
+Outstanding/dependencies: ERD is untracked and Draft; no independent approval or deployed relationship validation.
+Status: PENDING REVIEW / FOUNDER APPROVAL.
+Next action: Review ERD against schema, preserve the schema as authority, and record approval/tracking disposition.
+
+### Milestone 4.4 — API Specification
+Objective/deliverables: Reviewable endpoint contracts, authorization, schema mappings, workflows, errors and implementation dependencies.
+Completed/evidence: `docs/API_SPECIFICATION.md` v1.0 contains a proposed endpoint inventory, table mappings and Mermaid workflows.
+Outstanding/dependencies: Draft awaits technical review and Founder approval; several permissions/policies/capabilities are explicitly unresolved; no routes or API tests exist.
+Status: PENDING REVIEW / FOUNDER APPROVAL.
+Next action: Review endpoint contracts and blocked capabilities; record approval before backend implementation.
+
+### Milestone 4.5 — RBAC
+Objective/deliverables: Approved six-role permission matrix, resource scopes, staff controls and RBAC implementation plan.
+Completed/evidence: Six roles and default-deny proposals appear in PRD, Architecture and API documents.
+Outstanding/dependencies: `docs/RBAC.md` is zero bytes; permission grants and proposed matrix await Founder approval; no RBAC code/tests exist.
+Status: BLOCKED.
+Next action: Obtain Founder approval of the permission matrix, complete `docs/RBAC.md`, then implement and test the controls.
+
+### Milestone 4.6 — Security
+Objective/deliverables: Security architecture and implemented/verified controls for authentication, data access, files, audit and application security.
+Completed/evidence: Draft design requirements appear in PRD, Architecture, Schema and API Specification.
+Outstanding/dependencies: No security implementation, independent security review, penetration/security test, file scanning, secrets controls or verification evidence; RBAC and infrastructure remain prerequisites.
+Status: PENDING IMPLEMENTATION.
+Next action: Turn approved design into a security control plan after 4.5 and environment decisions; verify controls before exposure.
+
+### Milestone 4.7 — Environment
+Objective/deliverables: Local/staging/production configuration, secrets handling and deployment prerequisites.
+Completed/evidence: Environment strategy is described in Architecture and PRD.
+Outstanding/dependencies: No environment files/configuration, secrets solution, scripts, CI or deployed environments are present.
+Status: PENDING IMPLEMENTATION.
+Next action: Approve the environment design and configure local/staging foundations without adding production secrets to the repository.
+
+### Milestone 4.8 — Supabase
+Objective/deliverables: Supabase projects, Auth/Storage/database configuration, migrations, seeds and access-policy verification.
+Completed/evidence: Supabase is specified as the intended platform in design documents.
+Outstanding/dependencies: No project configuration or deployment evidence; depends on approved schema/RBAC/environment and verification of PostgreSQL/extension compatibility.
+Status: BLOCKED.
+Next action: Resolve preceding design/approval gates, provision approved environments, and apply reviewed migrations with tests.
+
+### Milestone 4.9 — Testing / CI
+Objective/deliverables: Test strategy, automated checks and CI workflow.
+Completed/evidence: Test requirements are described in planning documents only.
+Outstanding/dependencies: No manifests, test runner, tests, reports or CI configuration; executable checks depend on project tooling and implementation.
+Status: PENDING.
+Next action: Define acceptance/test plan now; configure automated checks when workspace/tooling is approved.
+
+### Milestone 4.10 — Approval
+Objective/deliverables: Independent review and recorded Founder approval of the technical foundation.
+Completed/evidence: PRD records FD approvals; this is not approval of the current Architecture, Schema, ERD, API or implementation.
+Outstanding/dependencies: Core technical documents remain Draft and subphases 4.5–4.9 are incomplete; no release approval record for this milestone was found.
+Status: BLOCKED.
+Next action: Complete required subphases, then record technical review and Founder approval explicitly.
+
+### Milestone 5 — Authentication, Accounts and Access Control
+Objective/deliverables: Supabase Auth integration, account lifecycle, staff authentication, RBAC and authorization tests.
+Completed/evidence: Requirements and proposed roles/auth flows are documented in PRD, Architecture and API Specification.
+Outstanding/dependencies: No authentication code or tests; RBAC matrix and Supabase foundation are unresolved.
+Status: BLOCKED.
+Next action: Proceed after 4.5/4.8 prerequisites and approved auth/RBAC design.
+
+### Milestone 6 — Backend Core and API
+Objective/deliverables: Express/TypeScript server, validated APIs, middleware, modules, API docs and automated tests.
+Completed/evidence: API contracts are documented; `server/` contains no files.
+Outstanding/dependencies: API approval, workspace/tooling, authentication, RBAC, database and migrations must precede integrated implementation.
+Status: BLOCKED.
+Next action: Begin backend foundation only after required design approvals and infrastructure are available.
+
+### Milestone 7 — Customer Experience
+Objective/deliverables: Customer mobile/web applications and tested end-to-end customer journeys.
+Completed/evidence: PRD and API specification describe requirements; application directories exist but contain no files.
+Outstanding/dependencies: Screen designs, shared tooling, auth/backend APIs, database, integrations and tests are absent.
+Status: BLOCKED.
+Next action: Complete approved customer designs and unblock the shared platform before implementation.
+
+### Milestone 8 — Provider Experience
+Objective/deliverables: Provider app, onboarding/verification, services, availability, quotations, jobs and tests.
+Completed/evidence: Provider requirements and flow drafts exist; `apps/provider-mobile/` is empty.
+Outstanding/dependencies: Approved design, authentication/RBAC, backend, verification and file-storage capabilities are not implemented.
+Status: BLOCKED.
+Next action: Complete provider designs and prerequisite shared platform work before app implementation.
+
+### Milestone 9 — Admin Operations and Control Centre
+Objective/deliverables: Admin web operations, verification/case management, audit reporting and permission tests.
+Completed/evidence: Admin requirements are described in PRD/API documents; `apps/admin-web/` is empty.
+Outstanding/dependencies: RBAC permission map, staff workflows, backend and audit implementation remain absent.
+Status: BLOCKED.
+Next action: Resolve 4.5 and implement shared staff authorization before admin operations.
+
+### Milestone 10 — Trust, Safety, Support and Complaints
+Objective/deliverables: Approved policies plus complaint, evidence, moderation and enforcement workflows.
+Completed/evidence: Draft PRD/Schema/API describe verification, completion evidence, complaints, review moderation and escalation concepts.
+Outstanding/dependencies: Terms/privacy/legal review, retention, prohibited-service policy and operational enforcement remain incomplete; no case-management implementation or tests.
+Status: PARTIALLY DONE.
+Next action: Resolve remaining policy decisions and obtain review; implement after backend/storage/RBAC prerequisites.
+
+### Milestone 11 — Maps, Files and Notifications Integration
+Objective/deliverables: Configured Maps, private Storage, FCM, secure flows and delivery tests.
+Completed/evidence: Vendor choices and proposed controls appear in Architecture/API documents.
+Outstanding/dependencies: No vendor project/credentials/configuration or source; file-control limits, scanning, private policies and environment are unresolved.
+Status: BLOCKED.
+Next action: Resolve approved limits and environments, then configure each vendor and test failure/access behavior.
+
+### Milestone 12 — Admin Mobile App
+Objective/deliverables: Approved limited mobile scope, secure staff app, authorized alerts/actions and tests.
+Completed/evidence: PRD/Architecture describe staff-only boundaries; `apps/admin-mobile/` is empty.
+Outstanding/dependencies: Minimum launch scope, UI designs, RBAC, backend and mobile foundations are absent.
+Status: BLOCKED.
+Next action: Confirm the limited scope and proceed only after shared admin access controls and app foundations exist.
+
+### Milestone 13 — Quality Assurance, Security and Performance
+Objective/deliverables: Test plans, automated/manual test execution, security/performance assessment, UAT and pilot approval.
+Completed/evidence: Acceptance/test topics are referenced in PRD and API design only.
+Outstanding/dependencies: No tests or reports, security review, performance results, recovery test or UAT evidence; meaningful execution depends on implemented features.
+Status: PENDING.
+Next action: Define measurable acceptance criteria; execute the full test program after implementation becomes available.
+
+### Milestone 14 — Pilot Readiness
+Objective/deliverables: Staging/production readiness, policies, support operations, provider coverage and approved pilot checklist.
+Completed/evidence: Pilot boundaries/cohort are documented in PRD.
+Outstanding/dependencies: No environment, production configuration, runbooks, recruited provider evidence, sample listings or readiness approval; depends on Milestones 5–13.
+Status: BLOCKED.
+Next action: Reassess after end-to-end implementation and QA; do not recruit/launch based on design documents alone.
+
+### Milestone 15 — Closed Pilot
+Objective/deliverables: Controlled real-user pilot, monitoring, feedback, fixes and approval to advance.
+Completed/evidence: Pilot targets are recorded in PRD only.
+Outstanding/dependencies: No deployed product, approved readiness, users, pilot evidence or results; depends on Milestone 14.
+Status: BLOCKED.
+Next action: Start only after documented pilot-readiness approval.
+
+### Milestone 16 — Public Launch Preparation
+Objective/deliverables: Release candidate, regression/security checks, operations, rollback and go/no-go approval.
+Completed/evidence: Public launch is included in project scope only.
+Outstanding/dependencies: No pilot completion, release candidate, production verification or launch approval; depends on Milestones 14–15.
+Status: BLOCKED.
+Next action: Begin after pilot results and explicit approval to prepare public launch.
+
+### Milestone 17 — Public Launch
+Objective/deliverables: Approved production deployment, app/web publication, monitoring and operational handover.
+Completed/evidence: No production deployment or public launch evidence found.
+Outstanding/dependencies: All implementation, QA, pilot and public-launch approvals remain.
+Status: BLOCKED.
+Next action: Launch only after Milestone 16 go/no-go approval.
+
+F-01 to F-12 findings
+---------------------
+No F-01–F-12 register, finding descriptions, resolution log, implementation references, tests, or approval evidence were found in the repository. Do not equate PRD FD-01–FD-17 with F-01–F-12. Their exact statuses are NOT VERIFIED and require the source finding register before reconciliation.
+
+Outstanding Founder decisions
+-----------------------------
+The PRD records FD-01–FD-17 as approved by Danial on the dates listed there. The following items remain unresolved in the PRD/API design and must not be inferred:
+- Approve the six-role permission matrix and staff assignment controls before activating permissions.
+- Configure and verify the designated Founder approver identity before commission-rate changes are enabled.
+- Approve file category MIME/size limits, malware scanning and private-file controls.
+- Decide quote-expiry boundary/timezone and provider availability timezone behavior.
+- Decide commission outcomes for cancellation, no-show, incomplete work and rectification; settle overdue rules and post-settlement dispute outcomes.
+- Decide any exceptional administrative closure while a commission amount remains outstanding; until then only fully settled records may close.
+- Define retention/deletion/account-deactivation policies and complete privacy/legal review.
+- Define measurable performance/availability targets, device/browser support, RPO/RTO, UAT criteria and pilot success thresholds.
+- Resolve technical conditions listed in PRD Section 20, including invoice replacement/reassignment and commission-dispute handling.
+
+Outstanding technical work
+--------------------------
+- Complete independent technical review and approval of PRD, Architecture, Database Schema, ERD and API Specification; maintain the draft status until approval evidence exists.
+- Complete RBAC design and approved permission mapping; then implement authentication, authorization, ownership checks and RLS.
+- Establish package/workspace manifests, local/staging configuration, secrets handling, lint/type-check/test scripts and CI.
+- Provision approved Supabase environments, verify PostgreSQL/extension compatibility, implement migrations/seeds/RLS and test representative data access.
+- Implement server APIs and customer/provider/admin applications; implement Maps, Storage, malware scanning and FCM integrations.
+- Complete trust/safety policies, audit, retention/privacy controls and financial workflows.
+- Add automated tests, security review, performance checks, backup/restore verification, UAT and pilot evidence.
+- Refresh the stale `docs/DEVELOPMENT_READINESS_REVIEW.md` under separate authorization; it conflicts with current design documents and the approved 2% commission baseline.
+
+Recommended next action
+-----------------------
+Proceed with independent technical review of Milestones 4.1–4.4 and reconcile the documented open decisions. The immediate gating item for 4.5 is Founder approval of the permission matrix. Do not treat 4.4 as approved or start dependent authentication/backend/database implementation until required decisions, technical reviews and evidence are recorded. After the 4.5 RBAC decision is approved, continue Milestone 4 in dependency order.
+
+Current audit status supersedes historic task checkboxes below. Preserve original milestone/task scope; update current statuses only when supported by repository evidence, test results or approval records.
+
 Purpose
 -------
 This is the master milestone plan for WeFix Home, from project start through public launch.
@@ -27,8 +317,9 @@ Initial service categories:
 Business model for MVP:
 - RM0 customer platform charge.
 - RM0 provider platform charge.
-- 0% platform commission.
-- Customer and provider settle payment directly; the platform does not hold customer funds or provide escrow.
+- 2% provider commission, settled monthly by providers to WeFix Home.
+- Customers pay providers directly; the platform does not hold customer funds or provide escrow.
+- No fixed provider subscription or in-app payment gateway, FPX, QR payment, wallet, escrow, or payout in the MVP.
 - Instant booking for services with a clear scope and price.
 - Request quotation for jobs that need inspection or custom pricing.
 - Emergency requests are not part of the initial MVP unless separately approved and designed with clear limitations.
@@ -114,23 +405,36 @@ MILESTONE 3 — TECHNICAL ARCHITECTURE AND DEVELOPMENT ENVIRONMENT
 
 MILESTONE 4 — DATABASE DESIGN AND SUPABASE FOUNDATION
 -----------------------------------------------------
-[Pending] Complete docs/DATABASE_SCHEMA.md.
-[Pending] Design users and account profiles.
-[Pending] Design customer profiles and saved addresses.
-[Pending] Design provider profiles and business information.
-[Pending] Design provider service categories, service areas, and availability.
-[Pending] Design service catalogue and pricing information.
-[Pending] Design quotation requests and provider quotations.
-[Pending] Design bookings and booking status history.
-[Pending] Design job evidence, attachments, and completion records.
-[Pending] Design reviews, ratings, complaints, and support records.
-[Pending] Design notifications and audit logs.
-[Pending] Define primary keys, foreign keys, indexes, constraints, and timestamps.
-[Pending] Define Row Level Security (RLS) policies.
+[Done] Complete docs/DATABASE_SCHEMA.md.
+[Done] Design users and account profiles.
+[Done] Design customer profiles and saved addresses.
+[Done] Design provider profiles and business information.
+[Done] Design provider service categories, service areas, and availability.
+[Done] Design service catalogue and pricing information.
+[Done] Design quotation requests and provider quotations.
+[Done] Design bookings and booking status history.
+[Done] Design job evidence, attachments, and completion records.
+[Done] Design reviews, ratings, complaints, and support records.
+[Done] Design notifications and audit logs.
+[Done] Define primary keys, foreign keys, indexes, constraints, and timestamps.
+[Done] Define Row Level Security (RLS) policies.
 [Blocked] Create the Supabase project and configure environments.
 [Blocked] Create database migrations.
 [Blocked] Create seed data for development and testing.
 [Blocked] Test database relationships, access rules, and migration process.
+
+Agreed Milestone 4 subphases
+----------------------------
+[Done] 4.1 — Architecture.
+[Done] 4.2 — Database Schema Design (documentation complete; pending independent technical validation and Founder approval).
+[Done] 4.3 — Database Relationship & ERD (documentation and relationship cross-check complete; database controls not implemented).
+[Done — Documentation Complete, Pending Technical Review and Founder Approval] 4.4 — API Specification.
+[Pending] 4.5 — RBAC.
+[Pending] 4.6 — Security.
+[Pending] 4.7 — Environment.
+[Pending] 4.8 — Supabase.
+[Pending] 4.9 — Testing / CI.
+[Pending] 4.10 — Approval.
 
 MILESTONE 5 — AUTHENTICATION, ACCOUNTS AND ACCESS CONTROL
 ---------------------------------------------------------
@@ -364,3 +668,18 @@ These items are future improvements. They do not replace or alter the milestones
 [Pending] Plan future enhancements based on evidence and user demand.
 
 END OF MASTER MILESTONE TRACKER
+
+FINAL PROJECT STATUS DASHBOARD
+------------------------------
+Counted entries: 28 (18 numbered parent milestones plus 10 Milestone 4 subphases; the unnumbered Post-Launch future-work list is excluded).
+
+| Status classification | Count |
+|---|---:|
+| DONE | 0 |
+| PARTIALLY DONE | 5 |
+| PENDING REVIEW / FOUNDER APPROVAL | 5 |
+| PENDING IMPLEMENTATION | 2 |
+| PENDING | 2 |
+| BLOCKED | 14 |
+
+Documentation progress is not implementation progress. No application, backend, database migration, test, integration or deployment milestone is verified as implemented. No milestone is marked DONE.

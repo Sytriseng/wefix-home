@@ -1,8 +1,14 @@
 # WeFix Home - Technical Architecture
 
-**Version:** v1.1
-**Status:** Reviewed and Accepted by the Founder for technical architecture
-version v1.1.
+**Version:** v1.5
+**Status:** Draft — Pending Technical Review and Founder Approval
+
+### Revision History
+
+| Version | Change Summary |
+|---|---|
+| v1.4 | Coordinated remediation of commission liability, reviews, complaints, staff permissions, Founder approval, MYR, database access, storage and PostgreSQL-version requirements. |
+| v1.5 | Aligned mandatory written reviews and documented fail-closed handling for post-settlement commission disputes pending Founder policy. |
 
 ## 1. System Overview
 
@@ -25,10 +31,28 @@ MVP.
 ### 1.2 Approved Business Context
 
 - Customer fee: RM0.
-- Provider fee: RM0.
-- Platform commission: 0%.
-- Customer and provider payments are direct arrangements.
-- WeFix Home does not hold customer funds or operate escrow in the MVP.
+- No fixed provider subscription.
+- MVP provider commission: 2%, settled monthly by providers to WeFix Home.
+- Customers pay providers directly; WeFix Home does not hold customer funds
+  or operate escrow.
+- Super Admin manages commission rate configuration; every rate change
+  requires Founder approval.
+- Each commission record immutably snapshots the applied rate, calculation
+  basis, commission amount, and effective date. Historical records are never
+  recalculated when the rate changes.
+- Calculate commission on the final agreed job amount; exclude tips and
+  separately recorded expenses outside the agreed service price.
+- All MVP financial records and reconciliations use MYR.
+- Monthly billing cutoff is the last calendar day at 11:59:59 PM Malaysia
+  Time (MYT, UTC+8). Eligibility timestamps and actual billing periods are
+  distinct; after-cutoff eligibility is billed in the next cycle.
+- A liability not included in an issued invoice may be carried forward with
+  its original eligibility timestamp and financial snapshots intact only if
+  it has not already been fully settled through monthly-balance allocation.
+  An invoiced liability stays attached to its original invoice, including
+  during a dispute.
+- No in-app payment gateway, FPX, QR payment, wallet, or escrow is included in
+  the MVP.
 - Service configuration supports Instant Booking, Request Quotation, or
   Hybrid flows.
 - Provider approval is mandatory before a provider can receive bookings.
@@ -59,9 +83,11 @@ flowchart LR
 
 ### 1.4 Scope and Constraints
 
-This architecture does not introduce payment processing, wallet, escrow,
-commission, or automatic refund infrastructure. It does not assume emergency
-services, nationwide coverage, paid ranking, or future paid service categories.
+This architecture does not introduce customer payment processing, an in-app
+payment gateway, wallet, escrow, or automatic refund infrastructure. It does
+include monthly provider commission records and settlement tracking, separate
+from customer-provider service payments. It does not assume emergency services,
+nationwide coverage, paid ranking, or future paid service categories.
 
 ### 1.5 Admin Mobile App Boundary
 
@@ -270,16 +296,19 @@ the approved PRD scope.
 | Jobs | Progress, evidence, completion and rectification records |
 | Communication | Booking/request-linked chat, reports and authorised admin access |
 | Notifications | In-app and push notification records and delivery state |
-| Payments/Records | Direct-arrangement payment statements and customer confirmation only |
-| Reviews | Rating-only or text-review rules according to the approved workflow |
+| Payments/Records | Direct customer-provider payment statements and confirmation; no customer payment processing |
+| Commission | Super Admin rate configuration, commission snapshots, and monthly provider settlement records |
+| Reviews | Required star rating plus written review, published only through the approved safe moderation projection |
 | Complaints | Complaint cases, evidence, assignment, investigation and resolution |
 | Admin/Operations | Role-controlled operational actions and operational records |
 | Audit | Append-oriented security, state, role and sensitive-action events |
 | Integrations | Maps, Storage and FCM adapters |
 
 A payment module must not represent direct statements as guaranteed payment.
-No payment-provider, escrow, wallet, or platform-payout module belongs in the
-MVP.
+Provider commission records track monthly provider-to-WeFix Home settlement
+separately; they do not process customer payments or imply customer-fund
+custody. No payment-provider, escrow, wallet, or platform-payout module
+belongs in the MVP.
 
 ## 7. Database Integration
 
@@ -294,8 +323,8 @@ Supabase Storage, and PostgreSQL RLS are intended components.
 - Separate account verification, provider approval, and account activation
   states.
 - Maintain provider, business, verification, service, coverage, availability,
-  request, quote, booking, evidence, review, complaint, notification, and audit
-  records.
+  request, quote, booking, evidence, review, complaint, notification, audit,
+  and monthly provider commission records.
 - Record state changes as append-oriented history where traceability is required.
 - Store timestamps in UTC and preserve display-timezone information where it
   affects a user's calendar event.
@@ -314,20 +343,38 @@ Supabase Storage, and PostgreSQL RLS are intended components.
 - Reject invalid state transitions in a central rule layer.
 - Store actor, timestamp, prior state, new state, and outcome in relevant
   histories.
+- Apply approved commission-rate changes only with Founder approval; snapshot
+  the applied rate, calculation basis, commission amount, and effective date
+  on each commission record, and never recalculate historical records.
+- Finalize and reconcile each provider's eligible commission liabilities
+  before monthly statement/invoice issuance. Assign late-eligible or
+  previously un-invoiced liabilities to a later billing period without
+  changing `eligible_at` or recalculating the commission snapshot.
+- Keep issued statements and invoices immutable. Pre-invoice disputes block
+  invoice issuance until resolution. A post-invoice dispute blocks collection
+  confirmation while unresolved but does not cancel, replace, or relink the
+  invoice; resume collection through that same invoice after resolution.
+- Prevent duplicate billing/settlement with a single authoritative invoice
+  link per liability, transactional summary/commission locks, post-lock
+  validation, and append-only audit events for any permitted carry-forward.
 - Do not use platform payment fields to imply custody or guarantee.
 
 ### 7.4 Payment and Booking Status Separation
 
 **Approved business rule:** Customer and provider payments are direct
-arrangements. WeFix Home does not hold customer funds, operate escrow, collect
-platform fees or commission, or process automatic refunds in the MVP.
+arrangements. WeFix Home does not collect or hold customer service payments,
+operate escrow, or process automatic refunds in the MVP. Separately, providers
+pay WeFix Home a 2% commission monthly; this is not a fixed provider
+subscription.
 
 The architecture will store separate records and state machines for:
 
 - **Booking/Job Status:** request, schedule, confirmed booking, progress,
   completion, rectification, cancellation or no-show status.
-- **Payment Status:** direct-arrangement payment statements or confirmations,
-  disputes and resolutions.
+- **Customer Payment Status:** direct-arrangement payment statements or
+  confirmations, disputes and resolutions.
+- **Provider Commission:** approved rate configuration, immutable per-record
+  calculation snapshots, and monthly commission settlement tracking.
 
 **Recommendation:** A payment-record state transition must not automatically
 change booking/job status, and a booking/job state transition must not
@@ -336,10 +383,95 @@ events are required. Payment fields may represent party statements and
 confirmation only; they must not assert independent platform verification or
 payment custody.
 
-No payment gateway, wallet, escrow, payout or platform transaction ledger is
-part of this architecture.
+No in-app customer payment gateway, FPX, QR payment, wallet, escrow, or payout
+is part of this architecture. Commission records do not represent customer
+payment processing or custody.
 
 No migrations or seed data are created by this architecture task.
+
+### 7.5 Monthly Commission Billing Workflow
+
+The cutoff is the last calendar day of each month at 11:59:59 PM MYT
+(UTC+8). The trusted database operation captures eligibility once with
+`clock_timestamp()` as UTC `TIMESTAMPTZ`; period assignment converts it to
+`Asia/Kuala_Lumpur` and treats next-month midnight as an exclusive boundary,
+including sub-second instants in the final second. The eligibility timestamp
+is immutable and determines the applicable rate snapshot; the monthly
+summary period is the actual billing period and may be later. Liabilities
+eligible after cutoff enter the next monthly cycle. A liability discovered
+after issuance may move forward only if it is not present in any issued
+invoice and has not already been fully settled through monthly-balance
+allocation. The reassignment, old/new summary totals, actor and reason are
+recorded atomically in existing audit history; issued statements and invoices
+are never edited.
+
+Before issuing a statement or invoice, the backend locks and revalidates the
+provider's summary and source commissions, reconciles the complete eligible
+liability set, and blocks issuance while any pre-invoice commission dispute
+remains unresolved. A post-invoice dispute leaves the invoice and its
+commission-line ownership unchanged. Payment confirmation is blocked while
+the liability is disputed; after resolution, full confirmed collection
+continues against the original invoice. Monthly-balance settlement remains
+available only where no invoice exists. Every liability has at most one
+collectible invoice and one authoritative settlement path.
+
+This workflow uses the existing monthly summary, commission, statement,
+invoice and audit records; it does not add application tables or statuses.
+If the next billing period has already been issued when an un-invoiced
+liability is discovered, the safe action is to block reassignment and issuance
+until an approved operational policy determines the next available cycle.
+
+An eligible liability is created only when the booking reaches `COMPLETED`
+after customer confirmation or authorized Admin confirmation of the latest
+completion submission. The database captures `eligible_at` once as UTC
+`TIMESTAMPTZ`; it is immutable, drives rate selection and remains distinct
+from the actual billing-period assignment. A completion submission alone,
+direct customer-provider payment, no-show report, unresolved cancellation,
+incomplete job or unresolved rectification does not independently create
+collectible commission. Such unresolved outcomes remain fail-closed pending a
+separate Founder-approved rule.
+
+An issued invoice is not cancelled or replaced through ordinary MVP
+operations. The existing `CANCELLED` invoice value is unavailable until a
+separate Founder-approved replacement policy and corresponding integrity
+controls are specified. A cancelled invoice must never silently release its
+commission lines for monthly-balance settlement. Until then, the issued
+invoice remains the authoritative liability and collection path.
+
+If a dispute is reported after full confirmed settlement, preserve commission
+`PAID`, payment `CONFIRMED`, settled totals and issued records. Record the
+report for Founder review and block reversal, adjustment, waiver, refund,
+reopening or additional collection. This is a conservative proposed hold, not
+an approved dispute outcome or financial adjustment mechanism; Founder
+approval is required before any correction policy is enabled.
+
+Only fully settled statements and monthly summaries may be closed in ordinary
+operations. Any future Founder-approved exception allowing closure with an
+outstanding amount must preserve the liability as recorded, traceable and
+recoverable; closure is not `PAID`.
+
+### 7.6 PostgreSQL Major Version
+
+**Recommended target:** PostgreSQL 17, using the latest supported 17.x minor
+release offered for the selected Supabase project at deployment time. The
+proposed schema requires PostgreSQL 15+ for `security_invoker` views; PostgreSQL
+17 also supports the proposed RLS, deferred constraint triggers, GiST
+exclusion constraints and required extensions, subject to confirming
+`btree_gist` availability for the selected project. PostgreSQL 17 remains
+community-supported through 8 November 2029. Confirm that the selected
+Supabase project offers PostgreSQL 17 and the required extension; this
+recommendation does not assert that PostgreSQL 17 is the newest major or that
+PostgreSQL 18/19 is available on Supabase.
+
+The PostgreSQL project version has not been provisioned or verified. Before
+deployment, confirm the Supabase project offers PostgreSQL 17, use its latest
+minor release, validate extensions and permissions, and execute migration,
+RLS, trigger, exclusion-constraint and settlement-concurrency tests. PostgreSQL
+17 community support is scheduled through 8 November 2029; plan and rehearse a
+Supabase-supported major upgrade before that date, reviewing intermediate
+release notes, extensions, backups, restore procedures and application
+compatibility. Source: [PostgreSQL versioning policy](https://www.postgresql.org/support/versioning/)
+and [Supabase upgrading guide](https://supabase.com/docs/guides/platform/upgrading).
 
 ## 8. Authentication
 
@@ -400,8 +532,23 @@ Authorization should be evaluated in the backend and in RLS:
 4. Record-level checks enforce ownership or assigned-case scope.
 5. Sensitive operations require an audit event.
 
-The final permission matrix is unresolved and must be completed in a separate
-RBAC document before implementation.
+The proposed least-privilege permission matrix is defined in PRD Section 10.
+It is a role ceiling, not a blanket role grant: each permission code must be
+explicitly mapped, each operation must enforce ownership or assignment scope,
+and unauthenticated or unassigned staff fail closed. The matrix remains
+pending Founder approval; do not seed or activate its grants before approval.
+Role titles alone never authorize financial access. Commission, invoice and
+provider-payment permissions default to Super Admin only; a non-Founder Super
+Admin cannot approve a rate change. Founder approval is validated against the
+separately designated active Founder account and authenticated session.
+
+Complaint events distinguish internal staff notes from customer-facing
+updates. Customers and providers can read only explicitly customer-visible
+updates for their own case; internal notes and evidence metadata require
+authorized staff permission and active case assignment. Published reviews
+are available to authenticated customers through an explicit safe projection;
+hidden reviews are restricted to their author and authorized moderators, and
+providers cannot modify or moderate reviews.
 
 ## 10. API Communication
 
@@ -471,7 +618,18 @@ Identity/business documents must never be public.
      object identity, owner/booking/complaint relationship, uploader, type,
      size and timestamp.
 - Server-issued signed download URLs must be short-lived and re-authorized.
-- File type allowlists, size limits and malware-risk review.
+- Recommended MVP technical limits, pending Founder approval: JPEG/PNG/PDF
+  verification documents at 10 MiB each; JPEG/PNG/WebP/PDF job, request and
+  complaint evidence at 20 MiB each; JPEG/PNG/WebP chat images at 10 MiB
+  each. Disallow SVG, HTML, XML, archives, macro-enabled documents,
+  executables and active content.
+- Treat direct-upload objects as private and untrusted until the server
+  verifies actual content bytes, MIME allowlist, size and malware scan.
+  Finalization and metadata insertion fail closed on a scanner error or
+  unavailable scanner; no download URL is issued for unfinalized objects.
+- Re-authorize the typed parent and current owner/assignment at upload
+  finalization and download. A signed download URL expires within five
+  minutes; it is a bearer credential until expiry.
 - Audit events for sensitive document and evidence access.
 - Link storage objects to their owning booking, provider, chat or complaint
   record.
@@ -631,6 +789,34 @@ defence-in-depth controls, not interchangeable mechanisms.
 
 The exact key-management and vendor configurations are unresolved technical
 design decisions.
+
+Schema access must separately grant schema `USAGE`, object privileges and
+function `EXECUTE`; RLS does not grant any of them. Revoke `CREATE` and
+unneeded `USAGE` from `PUBLIC`, `anon` and `authenticated`; keep `private`
+outside the PostgREST exposed-schema list. Grant authenticated `USAGE` on
+`private` only as needed for RLS helper resolution, with helper `EXECUTE`
+granted narrowly. Grant `USAGE` on the exposed `api` schema only to callers
+that need its narrowly granted RPCs. The `public` schema is not an implicit
+data grant: base-table/column privileges, default privileges, RLS, views and
+function grants must each be explicit. Revoke default PUBLIC function
+execution and all runtime sequence privileges unless a specifically granted
+routine requires them. Use default privileges for the application object
+owner to preserve this deny-by-default posture. Supabase `service_role`
+bypasses RLS; keep its credential server-only, revoke its direct application
+table/sequence/general-function privileges, and do not use it as a generic
+business-write identity. Use dedicated, narrowly privileged function owners
+for trusted operations; Storage service credentials are isolated to the
+authorized Storage endpoint.
+
+The Founder approver is represented by one deployment-designated active staff
+account, not by an email address or a client-supplied identifier. A
+privileged deployment-only configuration step binds that account to the
+database Founder-approver flag; ordinary Super Admin role/permission
+operations cannot set or change it. Commission-rate approval must derive the
+approver from the authenticated Supabase subject, verify the designated
+account in the database, and append immutable proposal/approval audit events
+in the same transaction as the approved rate row. Until the Founder account
+is configured, rate changes fail closed.
 
 ## 16. Audit Logging
 
@@ -925,13 +1111,17 @@ sequenceDiagram
 | ADR-009 | Use Google Maps Platform | Approved technology baseline |
 | ADR-010 | Use Firebase Cloud Messaging | Approved technology baseline |
 | ADR-011 | Keep one shared backend and database | Approved PRD decision |
-| ADR-012 | Do not implement escrow, commission or platform custody | Approved PRD decision |
+| ADR-012 | Do not implement escrow or platform custody; commission was excluded under the prior MVP model | Commission exclusion superseded by ADR-019; no-custody rule remains approved |
 | ADR-013 | Native in-app chat is the primary communication channel | Approved PRD decision |
 | ADR-014 | UI must use server-side authorization and RLS | Approved recommendation derived from approved security requirements |
 | ADR-015 | Keep RPO/RTO and performance targets unspecified until technical design | Approved PRD state |
 | ADR-016 | Keep booking status independent from direct-arrangement payment status | Approved PRD business rule |
 | ADR-017 | Use a transactional outbox or equivalent for asynchronous notification delivery | Recommended reliability pattern |
-| ADR-018 | Backend authorizes signed storage uploads and records file metadata after upload | Recommended Storage pattern |
+| ADR-018 | Backend authorizes private staging uploads, validates parent ownership/type/size and malware-scans content before finalization and metadata insertion | Recommended Storage pattern |
+| ADR-019 | Apply a 2% MVP provider commission settled monthly; Super Admin manages rate configuration, changes require Founder approval, and commission records preserve immutable rate/basis/amount/effective-date snapshots | Founder-approved business decision, 16 December 2026 |
+| ADR-020 | Use a last-calendar-day 11:59:59 PM MYT monthly commission cutoff; preserve immutable eligibility and financial snapshots, carry un-invoiced liabilities forward, block pre-invoice disputes, and keep post-invoice disputed liabilities on their original invoice | Founder-approved billing policy, 16 December 2026 |
+| ADR-021 | Use a fail-closed, least-privilege six-role permission map with explicit permission codes and ownership/assignment scope; no role-name-only grants | Proposed technical baseline; pending Founder approval |
+| ADR-022 | Target PostgreSQL 17 on Supabase, latest available minor; this is a recommendation, not a deployed version | Proposed technical baseline; deployment compatibility check required |
 
 Additional Architecture Decision Records may be added for:
 
@@ -941,6 +1131,8 @@ Additional Architecture Decision Records may be added for:
 - Observability vendor/target implementation.
 - Backup cadence and restore tooling.
 - API versioning and response conventions.
+- Technical enforcement of approved commission configuration, immutable
+  snapshots, and monthly reconciliation.
 - Payment statement fields and audit handling.
 
 ## 26. Unresolved Technical Decisions Requiring Founder Approval
@@ -954,8 +1146,10 @@ change approved business decisions unless separately stated.
    distributed separately.
 4. Exact service eligibility/routing rules and quote expiry timezone handling.
 5. State-transition representation for all booking and quotation statuses.
-6. Final six-role permission matrix and staff assignment controls.
-7. Chat storage, image limits, report handling, retention and deletion schedule.
+6. Founder approval of the proposed six-role permission matrix and staff
+   assignment controls before permission grants are seeded or activated.
+7. Founder approval of the proposed category-specific Storage MIME allowlists
+   and size limits; chat report handling, retention and deletion schedule.
 8. Admin chat-access purpose, access-record format and retention.
 9. Sensitive evidence and document retention/deletion periods.
 10. Account-deletion and deactivated-account implementation timing.
@@ -972,6 +1166,15 @@ change approved business decisions unless separately stated.
 18. Local, staging and production environment promotion and rollback steps.
 19. Exact brand/UI palette reconciliation between the Figma reference and official
     logo assets.
+20. Configure and verify the designated Founder account before allowing
+    commission-rate changes.
+21. Founder approval of the narrowly scoped invoice cancellation/replacement
+    policy; until then ordinary cancellation/replacement is disabled.
+22. Founder decision on the next available billing period when an eligible,
+    un-invoiced liability is discovered after the nominal next period has
+    already been issued; hold the liability and do not invent a period.
+23. Founder decision on unresolved commission eligibility outcomes for
+    cancellation, no-show, incomplete and rectification cases.
 
 Founder approval is required before production deployment regardless of these
 technical decisions.
@@ -985,14 +1188,17 @@ APIs and server-validated state transitions; PostgreSQL RLS and backend
 authorization will protect customers, providers and staff. Supabase Storage
 will contain private and public object domains, chat will persist in PostgreSQL
 before realtime delivery, and notifications will persist in-app before push
-delivery. The MVP will remain within direct-payment arrangements and will not
-introduce escrow or payment custody.
+delivery. Customer-provider service payments remain direct, while providers
+pay a 2% commission to WeFix Home monthly. The MVP includes no in-app customer
+payment gateway, FPX, QR payment, wallet, escrow, or customer-fund custody.
 
 ## 28. Unresolved Blockers
 
 1. [BLOCKER] The database schema and migration plan are not defined.
 2. [BLOCKER] The API specification is not defined.
-3. [BLOCKER] The RBAC permission matrix is not defined.
+3. [BLOCKER] The proposed RBAC permission matrix still requires Founder
+   approval, implementation and authorization tests before any role grants
+   are activated.
 4. [BLOCKER] Chat and evidence retention/deletion policies are unresolved.
 5. [BLOCKER] Supported device/browser versions and accessibility targets are unresolved.
 6. [BLOCKER] RPO/RTO, performance, availability and alert targets are unresolved.

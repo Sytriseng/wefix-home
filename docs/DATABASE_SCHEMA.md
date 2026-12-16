@@ -1,6 +1,6 @@
 # WeFix Home — Database Schema Design
 
-**Version:** v1.22
+**Version:** v1.29
 **Status:** Draft — Pending Technical Review and Founder Approval
 
 ### Revision History
@@ -29,6 +29,13 @@
 | v1.20 | Removed infeasible parent-status partial indexes, clarified eligibility/reversal lifecycle and DRAFT cancellation behavior, and aligned PostgreSQL constraints. |
 | v1.21 | Removed duplicate index/check declarations, repaired PostgreSQL uniqueness guidance, clarified eligibility and reversal safeguards, and aligned DRAFT cancellation behavior. |
 | v1.22 | Reconciled PAID settlement definitions, clarified line-only DRAFT cancellation, and tightened CLOSED lifecycle/liability-preservation rules. |
+| v1.23 | Aligned PAID with full confirmed invoice or no-invoice monthly-balance settlement, and clarified CLOSED liability and payment restrictions. |
+| v1.24 | Specified commission snapshots and rate approvals, enforceable constraints and transactions, calendar-month boundaries, ownership/RLS, payment-reference uniqueness, and FK deletion rules. |
+| v1.25 | Specified privileged-column controls, concrete ownership enforcement, serialized settlement, private Storage policies, and represented staff assignment scopes without adding tables. |
+| v1.26 | Tightened read/settlement/Storage controls and aligned written reviews with the PRD. |
+| v1.27 | Added Founder-approved MYT billing cutoff, distinct eligibility and billing periods, controlled carry-forward, and pre-/post-invoice dispute handling. |
+| v1.28 | Remediated commission liability paths, review and complaint access, rating/parent integrity, least-privilege RBAC, Founder identity, MYR enforcement, schema grants, Storage controls and PostgreSQL target; preserved 63 application tables. |
+| v1.29 | Closed technical-review gaps in permission-code mapping, explicit MYR representation, cutoff precision, settled-dispute handling, deletion semantics and ERD traceability; preserved 63 application tables. |
 
 ## 1. Database Design Overview
 
@@ -52,9 +59,46 @@ Home MVP. It is aligned with the approved PRD and accepted architecture:
 - No in-app payment gateway, FPX or QR payment is included in the MVP.
 - No platform custody, escrow, wallet or payout table is proposed.
 - Booking lifecycle and commission lifecycle are independent.
+- The MVP commission rate is 2%; the calculation basis is the final agreed job
+  amount, excluding tips and separately recorded expenses not included in that
+  agreed service price.
+- Providers pay WeFix Home through monthly commission settlement. There is no
+  fixed monthly provider subscription.
+- Commission rate changes require Founder approval. A new rate applies only
+  to jobs becoming eligible on or after its effective date; historical
+  commission records are never recalculated.
+- All MVP monetary amounts are denominated in MYR and database checks reject
+  any other currency code on a financial row.
+- Recommended PostgreSQL target is version 17 on Supabase, latest available
+  minor release; the deployed platform version has not been selected or
+  verified.
 
 Approved requirements are identified below. Technical recommendations are
 clearly labeled as recommendations and do not amend approved business rules.
+
+### Recommended PostgreSQL major version
+
+Target PostgreSQL 17 on Supabase, using the latest 17.x minor release offered
+for the selected project. PostgreSQL 17 supports the proposed
+`security_invoker` views (available since PostgreSQL 15), RLS, deferred
+constraint triggers and GiST exclusion constraints. The `btree_gist` extension
+is required by the same-provider monthly-period exclusion constraint and must
+be verified as available/enabled on the selected Supabase project before
+implementation. PostgreSQL 17 remains community-supported through
+8 November 2029. The project version is not selected or provisioned; confirm
+that the selected Supabase project offers PostgreSQL 17 and the required
+extension before implementation. This recommendation does not claim that
+PostgreSQL 17 is the newest PostgreSQL major or that PostgreSQL 18/19 is
+available on Supabase.
+
+This is a proposed target, not a claim that a Supabase project is provisioned
+or running PostgreSQL 17. Confirm vendor availability and extension support
+before deployment, keep to the latest 17.x minor, and plan a rehearsed
+Supabase-supported major upgrade before PostgreSQL 17 community support ends
+on 8 November 2029. Review release notes, extension compatibility, backups,
+restore procedures and application/RLS/trigger/settlement tests during each
+upgrade. References: [PostgreSQL versioning policy](https://www.postgresql.org/support/versioning/)
+and [Supabase upgrading guide](https://supabase.com/docs/guides/platform/upgrading).
 
 ## 2. Database Naming Conventions
 
@@ -183,8 +227,10 @@ No in-app payment gateway, FPX/QR, wallet, escrow or payout table is included.
 | `account_type` | `account_type_enum` |  | NOT NULL | None | Broad account classification: customer, provider or staff |
 | `verification_status` | `account_verification_status_enum` |  | NOT NULL | `PENDING` | Account verification state |
 | `activation_status` | `account_activation_status_enum` |  | NOT NULL | `ACTIVE` | Active, suspended or closed |
+| `is_founder_approver` | `BOOLEAN` | Unique partial index when true | NOT NULL | `false` | Deployment-designated Founder identity; set only by privileged deployment configuration |
 | `deactivated_at` | `TIMESTAMPTZ` |  | Nullable | None | Account deactivation time |
 | `closed_at` | `TIMESTAMPTZ` |  | Nullable | None | Account closure time |
+| `support_assigned_to_account_id` | `UUID` | FK `accounts.id` | Nullable | None | Active Customer Support Officer assigned to this account |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
 | `updated_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Last update time |
 
@@ -240,6 +286,13 @@ Role assignment uses a unique partial constraint on `(account_id, role_id)`
 where `revoked_at IS NULL`. Revoking sets `revoked_at` and preserves the row.
 A later assignment may insert a new active row with the same account and role;
 `role_assignment_history` preserves the complete prior/new-role timeline.
+
+Exactly zero or one account may be designated as Founder approver by a unique
+partial index on `accounts(is_founder_approver) WHERE is_founder_approver`.
+The value defaults to false and is not writable by any runtime role, including
+Super Admin. A privileged deployment-only operation may set the flag on one
+active staff account and must append an audit event atomically. No rate change
+is permitted until exactly one active designated account is configured.
 
 #### `role_assignment_history`
 
@@ -326,6 +379,7 @@ authorized backend/RLS policy, not by a duplicated role grant.
 | `review_started_at` | `TIMESTAMPTZ` |  | Nullable | None | Review start time |
 | `decision_at` | `TIMESTAMPTZ` |  | Nullable | None | Final or action-required decision |
 | `decision_by_account_id` | `UUID` | FK `accounts.id` | Nullable | None | Authorised decision-maker |
+| `assigned_to_account_id` | `UUID` | FK `accounts.id` | Nullable | None | Verification Officer currently assigned to review |
 | `decision_reason` | `TEXT` |  | Nullable | None | Visible or internal reason by policy |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
 | `updated_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Update time |
@@ -393,6 +447,7 @@ authorized backend/RLS policy, not by a duplicated role grant.
 | `status` | `provider_service_status_enum` |  | NOT NULL | `PENDING_REVIEW` | Active, removed or pending |
 | `scope_description` | `TEXT` |  | Nullable | None | Provider-specific scope |
 | `listed_price` | `NUMERIC(12,2)` |  | Nullable | None | Stated instant-booking price |
+| `currency_code` | `CHAR(3)` |  | NOT NULL | `MYR` | Currency for the listed price |
 | `price_basis` | `TEXT` |  | Nullable | None | Stated price basis |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
 | `updated_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Update time |
@@ -482,6 +537,7 @@ authorized backend/RLS policy, not by a duplicated role grant.
 | `description` | `TEXT` |  | NOT NULL | None | Job description |
 | `preferred_timing` | `TEXT` |  | Nullable | None | Customer preference |
 | `status` | `quotation_request_status_enum` |  | NOT NULL | `OPEN` | Request lifecycle |
+| `operations_assigned_to_account_id` | `UUID` | FK `accounts.id` | Nullable | None | Operations Officer assigned to the request |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
 | `updated_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Update time |
 
@@ -576,10 +632,12 @@ without duplicating the provider's offer in `quotations`.
 | `source_type` | `booking_source_type_enum` |  | NOT NULL | None | Actual booking source: instant or quotation |
 | `quotation_selection_id` | `UUID` | FK `quotation_selections.id` | Nullable | None | Quotation source if applicable |
 | `status` | `booking_status_enum` |  | NOT NULL | `REQUEST_PENDING` | Current booking lifecycle state |
+| `operations_assigned_to_account_id` | `UUID` | FK `accounts.id` | Nullable | None | Operations Officer assigned to the booking |
 | `scheduled_start_at` | `TIMESTAMPTZ` |  | Nullable | None | Confirmed start time |
 | `scheduled_end_at` | `TIMESTAMPTZ` |  | Nullable | None | Confirmed end time |
 | `accepted_scope_description` | `TEXT` |  | Nullable | None | Agreed scope snapshot |
 | `accepted_price_amount` | `NUMERIC(12,2)` |  | Nullable | None | Agreed stated price snapshot |
+| `currency_code` | `CHAR(3)` |  | NOT NULL | `MYR` | Currency for the accepted service price |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
 | `updated_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Update time |
 
@@ -774,37 +832,61 @@ before affecting commission eligibility or commission status.
 | Column | PostgreSQL type | Key | Nullability | Default | Description |
 |---|---|---|---|---|---|
 | `id` | `UUID` | PK | NOT NULL | `gen_random_uuid()` | Commission rate configuration |
-| `rate_percentage` | `NUMERIC(5,3)` |  | NOT NULL | `2.000` | Configurable commission percentage |
+| `rate_percentage` | `NUMERIC(5,3)` |  | NOT NULL | `2.000` | Commission percentage; the MVP rate is 2.000 |
 | `effective_from` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Start of rate applicability |
-| `effective_to` | `TIMESTAMPTZ` |  | Nullable | None | Optional end time |
-| `is_active` | `BOOLEAN` |  | NOT NULL | `true` | Whether this rate is active |
-| `created_by_account_id` | `UUID` | FK `accounts.id` | NOT NULL | None | Authorized staff creator |
+| `effective_to` | `TIMESTAMPTZ` |  | Nullable | None | Exclusive end of rate applicability |
+| `is_active` | `BOOLEAN` |  | NOT NULL | `true` | Current configuration indicator; not used for historical rate selection |
+| `created_by_account_id` | `UUID` | FK `accounts.id` | NOT NULL | None | Super Admin configuring the row |
+| `founder_approved_by_account_id` | `UUID` | FK `accounts.id` | NOT NULL | None | Founder approving this rate |
+| `founder_approved_at` | `TIMESTAMPTZ` |  | NOT NULL | None | Founder approval time |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
 
-The MVP approved rate is 2%. Historical commission records must store their
-own immutable rate value and do not depend on later changes in this table.
+The initial and MVP commission rate is exactly 2.000%. A different rate may
+apply only after Founder approval. Each changed configuration is a new row;
+`rate_percentage`, `effective_from`, approver and approval time are immutable.
+When a future row takes effect, the prior row's `effective_to` may be set once
+to the new row's `effective_from`; both changes occur in one transaction.
+Every row must also have an `audit_logs` event identifying the approved change
+and correlating to that rate row. `created_by_account_id` records the Super
+Admin who proposed it; the trusted database operation must verify that
+`founder_approved_by_account_id` is the designated Founder account before
+committing. A proposal is recorded as an immutable `audit_logs` event by a
+Super Admin with `commission.rate.propose`; the Founder separately approves
+the exact proposed rate and effective timestamp through a Founder-only
+authenticated RPC. The RPC derives the actor from `auth.uid()`, verifies
+`accounts.is_founder_approver = true` and active staff account state, then
+inserts the rate row and approval audit event atomically. No client-supplied
+approver ID, ordinary Super Admin operation or service-role request can
+self-assign Founder authority. The deployment-only Founder flag is outside
+runtime grants and must be configured before any rate change is enabled.
 
 Applicable commission rates must not have overlapping effective periods.
-Recommended database enforcement:
+Database enforcement:
 
-- A transaction or exclusion constraint prevents inserting a new active rate
-  whose `[effective_from, effective_to)` period overlaps another active rate.
-- If `effective_to` is null, the period has no end until the row is superseded.
-- Rate changes must close the prior period and create the new effective period
-  atomically.
-- Concurrent rate changes must be serialized by a database constraint or
-  transaction lock.
+- Use a PostgreSQL `EXCLUDE USING gist` constraint over
+  `tstzrange(effective_from, effective_to, '[)')` to reject any overlapping
+  rate periods, including concurrent inserts. A NULL `effective_to` is an
+  unbounded upper end.
+- Serialize configuration changes by locking the current rate row and
+  inserting the approved row while closing the previous period in one
+  transaction. A gap with no effective rate blocks commission generation;
+  no default or fallback rate is inferred.
+- Rate selection uses the half-open effective period, not `is_active`.
 
-A commission record uses the applicable rate snapshot at generation time.
-Changing or closing a later rate row must not update existing
-`rate_percentage_snapshot` or `commission_amount` values.
+A commission record uses the rate effective at its `eligible_at` timestamp.
+Changing or closing a later rate row must not update any historical
+`rate_percentage_snapshot`, `rate_effective_from_snapshot`,
+`eligible_amount` or `commission_amount`.
 
 Commission rounding rule:
 
-- Calculate: `eligible_amount * rate_percentage_snapshot / 100`.
-- Round the result to exactly two decimal places using
-  `ROUND_HALF_UP` as the proposed technical standard, subject to Founder
-  approval.
+- `eligible_amount` is the final agreed job amount in MYR, excluding tips and
+  separately recorded expenses that are not part of the agreed service price.
+- Calculate using PostgreSQL `NUMERIC`, not floating-point arithmetic:
+  `ROUND(eligible_amount * rate_percentage_snapshot / 100, 2)`.
+- `eligible_amount` and `commission_amount` are non-negative `NUMERIC(12,2)`
+  values. PostgreSQL `round(numeric, 2)` rounds ties away from zero, which is
+  `ROUND_HALF_UP` for these non-negative amounts.
 - Store only the rounded result in `commission_records.commission_amount`.
 - Statement and invoice item amounts copy the stored commission amount.
 - No statement or invoice line recalculates 2% independently.
@@ -816,27 +898,34 @@ Commission rounding rule:
 | `id` | `UUID` | PK | NOT NULL | `gen_random_uuid()` | Commission record |
 | `booking_id` | `UUID` | FK `bookings.id`, Unique | NOT NULL | None | Eligible booking |
 | `provider_profile_id` | `UUID` | FK `provider_profiles.id` | NOT NULL | None | Provider owing commission |
-| `commission_rate_id` | `UUID` | FK `commission_rates.id` | NOT NULL | None | Rate configuration used |
+| `commission_rate_id` | `UUID` | Part of composite FK to `commission_rates(id, rate_percentage, effective_from)` | NOT NULL | None | Rate configuration used |
 | `rate_percentage_snapshot` | `NUMERIC(5,3)` |  | NOT NULL | None | Immutable historical rate |
-| `eligible_amount` | `NUMERIC(12,2)` |  | NOT NULL | None | Eligible booking amount used |
+| `rate_effective_from_snapshot` | `TIMESTAMPTZ` |  | NOT NULL | None | Immutable effective date of the applied rate |
+| `eligible_amount` | `NUMERIC(12,2)` |  | NOT NULL | None | Final agreed job amount used as the basis, excluding tips and separate expenses not in the service price |
 | `commission_amount` | `NUMERIC(12,2)` |  | NOT NULL | None | Calculated 2% amount |
 | `currency_code` | `CHAR(3)` |  | NOT NULL | `MYR` | Commission currency |
 | `status` | `commission_status_enum` |  | NOT NULL | `OUTSTANDING` | Current commission status |
 | `eligibility_status` | `commission_eligibility_status_enum` |  | NOT NULL | `ELIGIBLE` | Eligibility review state |
-| `eligible_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Eligibility determination time |
-| `monthly_summary_id` | `UUID` | FK `provider_monthly_commissions.id` | Nullable | None | Assigned monthly provider summary |
+| `eligible_at` | `TIMESTAMPTZ` |  | NOT NULL | `clock_timestamp()` | Immutable original eligibility time; set by the trusted operation and also selects the applicable commission rate |
+| `monthly_summary_id` | `UUID` | FK `provider_monthly_commissions.id` | Nullable | None | Actual billing-period summary; may be later than the eligibility month |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Generation time |
 | `updated_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Update time |
 
 Commission records should not be created as collectible commission before the
-approved eligibility condition is satisfied. If eligibility cannot yet be
-resolved, the technical model may create no commission record or may create an
-internal pending evaluation record outside this table. `commission_records`
-itself represents an eligible commission and therefore:
+approved completion and eligibility conditions are satisfied. If eligibility
+cannot yet be resolved, create no collectible commission record.
+`commission_records` itself represents an eligible commission and therefore:
 
 - `eligibility_status` must be `ELIGIBLE`.
 - `status` must begin at `OUTSTANDING`.
 - `eligible_at` must be populated.
+- `eligible_at` is the original eligibility timestamp and is immutable after
+  record creation; it is not rewritten when a liability is carried forward.
+- `rate_effective_from_snapshot` must equal the referenced rate row's
+  `effective_from`, and `eligible_at` must be within that rate's half-open
+  effective period.
+- `eligible_amount` snapshots the final agreed service price at eligibility;
+  it does not include tips or separately recorded expenses outside that price.
 - Initial creation is validated so the initial `eligibility_status` is
   `ELIGIBLE` and the initial financial `status` is `OUTSTANDING`.
 - `PENDING`, `UNDER_REVIEW`, `INELIGIBLE`, and
@@ -855,6 +944,10 @@ without deciding an unresolved reversal policy:
 - No pending, ineligible or reversed record may be billed or settled.
 
 `booking_id` is unique to prevent duplicate generation.
+`(commission_rate_id, rate_percentage_snapshot,
+rate_effective_from_snapshot)` must reference the matching values on
+`commission_rates`, preventing a rate snapshot from being paired with a
+different rate row.
 
 Reversal and adjustment semantics:
 
@@ -880,9 +973,10 @@ Post-reversal safeguards:
 - For a commission in `PAID`, reversal or adjustment must not change invoice,
   statement or payment totals automatically. It requires an approved
   correction workflow and append-only audit history.
-- `DISPUTED` and `ADJUSTED` commission records are held and excluded from
-  statement or settlement operations unless an approved process explicitly
-  permits and records the change.
+- `DISPUTED` commission records are held from statement/invoice issuance and
+  payment confirmation until an authorized dispute-resolution transition
+  restores the record to its pre-dispute eligible financial state. `ADJUSTED`
+  records remain held pending a separately approved adjustment policy.
 
 Technical reversal safeguards:
 
@@ -905,6 +999,9 @@ Cross-table provider ownership is required:
   `bookings.provider_profile_id` for `commission_records.booking_id`.
 - If `monthly_summary_id` is populated, the commission record's
   `provider_profile_id` must equal the provider in that monthly summary.
+- `monthly_summary_id` denotes the actual billing period, not the calendar
+  month containing `eligible_at`. Billing-period assignment follows the
+  approved cutoff/carry-forward rules below and is audited.
 - A commission record may remain unassigned when `monthly_summary_id IS NULL`
   and must be handled by an eligible-computation/reconciliation process. It
   must not enter a statement or invoice until assigned to the matching summary.
@@ -930,16 +1027,64 @@ Cross-table provider ownership is required:
 |---|---|---|---|---|---|
 | `id` | `UUID` | PK | NOT NULL | `gen_random_uuid()` | Monthly provider summary |
 | `provider_profile_id` | `UUID` | FK `provider_profiles.id` | NOT NULL | None | Provider |
-| `period_start` | `DATE` |  | NOT NULL | None | Monthly period start |
-| `period_end` | `DATE` |  | NOT NULL | None | Monthly period end |
-| `total_eligible_amount` | `NUMERIC(14,2)` |  | NOT NULL | `0.00` | Eligible monthly booking amount |
-| `total_commission_amount` | `NUMERIC(14,2)` |  | NOT NULL | `0.00` | Total monthly commission |
+| `period_start` | `DATE` |  | NOT NULL | None | First day of the actual billing calendar month, inclusive |
+| `period_end` | `DATE` |  | NOT NULL | None | First day after the actual billing calendar month, exclusive |
+| `total_eligible_amount` | `NUMERIC(14,2)` |  | NOT NULL | `0.00` | Sum of eligible final agreed job amounts assigned to this billing period |
+| `total_commission_amount` | `NUMERIC(14,2)` |  | NOT NULL | `0.00` | Sum of commission amounts assigned to this billing period |
 | `paid_amount` | `NUMERIC(14,2)` |  | NOT NULL | `0.00` | Recorded provider payments |
 | `outstanding_amount` | `NUMERIC(14,2)` |  | NOT NULL | `0.00` | Remaining balance |
+| `currency_code` | `CHAR(3)` |  | NOT NULL | `MYR` | Summary currency |
 | `status` | `monthly_commission_status_enum` |  | NOT NULL | `OPEN` | Summary status |
 | `due_at` | `TIMESTAMPTZ` |  | Nullable | None | Monthly payment due time |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
 | `updated_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Update time |
+
+Each summary represents exactly one calendar month: `period_start` is
+the month's first date and `period_end` is the first date of the next month,
+using the half-open interval `[period_start, period_end)`. No arbitrary
+reporting periods are permitted. A row-level check validates the canonical
+boundaries, and `(provider_profile_id, period_start)` is unique. Also use a
+PostgreSQL exclusion constraint on
+`(provider_profile_id WITH =, daterange(period_start, period_end, '[)') WITH &&)`
+to reject overlaps under concurrent writes; the provider equality operator
+requires the `btree_gist` extension. `total_eligible_amount` and all other
+financial totals are non-negative.
+
+The approved monthly billing cutoff is the last calendar day of each month at
+11:59:59 PM Malaysia Time (MYT, UTC+8), inclusive. Store the eligibility event
+timestamp as UTC `TIMESTAMPTZ`, captured once with PostgreSQL
+`clock_timestamp()` by the trusted database operation at the eligibility
+transition; do not accept it from the client or use a transaction-start
+timestamp that can predate a long-running transaction.
+Convert that timestamp to `Asia/Kuala_Lumpur` for period assignment. To
+preserve the inclusive final second at PostgreSQL's sub-second timestamp
+precision, treat the next month's 00:00:00 MYT as the exclusive boundary:
+eligibility instants before that boundary belong to the closing calendar
+month, and instants at or after it belong to the next cycle. This is equivalent
+to including all representable instants through 11:59:59.999999 PM MYT.
+The summary period is the actual billing period and is not required to contain
+the original `eligible_at`. Eligibility time and billing period are separate
+facts: preserve the original `eligible_at` and assign a liability eligible
+after a period's cutoff to the next monthly billing cycle. A liability
+discovered after statement/invoice issuance may be carried to a later period
+only if no issued invoice contains that liability. If the nominal next period
+has already been issued, do not alter issued records or silently select a
+different period; hold the liability and follow an approved operational
+policy before assignment.
+
+Summary totals aggregate eligible commission records assigned to that actual
+billing period, regardless of their eligibility month. A controlled
+carry-forward atomically updates the source and destination summary totals
+and outstanding balances and appends an audit event with the liability,
+original `eligible_at`, old/new summary IDs and periods, actor, reason and
+timestamp. It never changes the commission amount/rate snapshot or an issued
+statement/invoice. The liability must be absent from every issued invoice and
+must not have a confirmed monthly-balance settlement before reassignment.
+If an issued statement contains the liability only as an `EXCLUDED` line, that
+line remains immutable historical evidence and cannot be invoiced; an
+included issued statement line cannot be carried forward. Carry-forward uses
+the next billing period not yet issued; if that period is no longer available,
+the hold rule above applies.
 
 #### `commission_statements`
 
@@ -951,6 +1096,7 @@ Cross-table provider ownership is required:
 | `period_end` | `DATE` |  | NOT NULL | None | Statement period end |
 | `monthly_summary_id` | `UUID` | FK `provider_monthly_commissions.id` | NOT NULL | None | Linked provider summary |
 | `total_commission_amount` | `NUMERIC(14,2)` |  | NOT NULL | `0.00` | Statement total |
+| `currency_code` | `CHAR(3)` |  | NOT NULL | `MYR` | Statement currency |
 | `status` | `commission_statement_status_enum` |  | NOT NULL | `DRAFT` | Draft, issued or settled |
 | `issued_at` | `TIMESTAMPTZ` |  | Nullable | None | Issuance time |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
@@ -961,8 +1107,9 @@ Cross-table provider ownership is required:
 |---|---|---|---|---|---|
 | `id` | `UUID` | PK | NOT NULL | `gen_random_uuid()` | Statement line |
 | `statement_id` | `UUID` | FK `commission_statements.id` | NOT NULL | None | Parent statement |
-| `commission_record_id` | `UUID` | FK `commission_records.id` | NOT NULL | None | Included commission |
+| `commission_record_id` | `UUID` | FK `commission_records.id` | NOT NULL | None | Referenced commission record |
 | `commission_amount_snapshot` | `NUMERIC(12,2)` |  | NOT NULL | None | Immutable line amount |
+| `currency_code` | `CHAR(3)` |  | NOT NULL | `MYR` | Currency of the immutable line amount |
 | `line_status` | `commission_statement_line_status_enum` |  | NOT NULL | `INCLUDED` | Draft inclusion/exclusion state |
 | `excluded_at` | `TIMESTAMPTZ` |  | Nullable | None | Draft exclusion time |
 | `excluded_by_account_id` | `UUID` | FK `accounts.id` | Nullable | None | Staff/account excluding the line |
@@ -984,11 +1131,19 @@ Cross-table integrity requires:
 
 Draft statements may contain mutable line items. Once a statement is issued,
 its items become immutable; generation must not update or append billed records.
+Before issuance, reconcile the complete eligible liability population assigned
+to the billing period. No eligible liability may be silently omitted or
+waived: include it in the statement or carry it forward only through the
+controlled, audited rule in this section. An unresolved pre-invoice commission
+dispute blocks statement and invoice issuance until resolved.
 The local `(statement_id, commission_record_id)` unique constraint is feasible
 and is declared once. Preventing one commission record from appearing in
-multiple issued statements requires transaction-level locking and a database
-trigger or equivalent procedural enforcement; it cannot be implemented safely
-by a partial unique index that joins to the parent statement status.
+multiple collectible issued statements requires transaction-level locking
+and a database trigger or equivalent procedural enforcement; it cannot be
+implemented safely by a partial unique index that joins to the parent
+statement status. Historical `EXCLUDED` statement items may remain after a
+permitted carry-forward, but they are immutable and cannot become invoice
+lines.
 
 Draft statement cancellation may keep the statement DRAFT for audit and mark
 each draft line `CANCELLED_DRAFT`; it does not issue or pay the statement.
@@ -1011,6 +1166,11 @@ PostgreSQL implementation guidance:
   settlement-target consistency requires triggers or transaction-level
   validation. PostgreSQL alone cannot express most of those cross-table
   invariants through ordinary foreign keys or a partial unique index.
+- Before issue, every assigned eligible liability must be reconciled against
+  statement lines and billing-period totals. A liability can be carried
+  forward only if it is not present in any issued invoice and has no confirmed
+  monthly-balance settlement; source/destination summary locks and audit
+  history are required. No excluded or disputed liability is treated as paid.
 
 If a monthly-balance payment settles commission records that are also present
 in a DRAFT statement:
@@ -1023,6 +1183,14 @@ in a DRAFT statement:
   record must belong to the same monthly summary/provider.
 - Paid, disputed, adjusted, reversed or otherwise ineligible records must not
   be issued.
+- A `DISPUTED` commission blocks statement and invoice issuance. Once resolved
+  as eligible, restore it to `OUTSTANDING` before statement issue. If it is
+  already linked to an issued invoice, restore it to `STATEMENTED` and retain
+  that invoice linkage.
+- The final issuance transaction must reconcile every eligible commission
+  assigned to the summary. If any liability is omitted, either include it or
+  complete an authorized carry-forward before issuance; never issue a partial
+  collectible statement for convenience.
 - Rejected DRAFT items must follow a clearly documented technical exception:
   excluded from issue, preserved in DRAFT history, or removed/cancelled only
   through an approved draft cleanup process. The selected policy is unresolved
@@ -1081,59 +1249,126 @@ they never overwrite prior events. `line_status` is the current state on
 The commission statement uses `commission_statement_status_enum`:
 
 - `DRAFT`: A statement is being assembled. Items may be mutable until issue.
+  Issuance requires complete eligible-liability reconciliation for its actual
+  billing period and is blocked while any pre-invoice commission dispute
+  remains unresolved.
 - `ISSUED`: The statement is generated and all statement items become
   immutable. This issuance changes each included commission record from
   `OUTSTANDING` to `STATEMENTED`.
-- `PAID`: The source invoice and all linked commission liabilities have received
-  full confirmed payment through the linked invoice.
+- `PAID`: The full liability represented by the statement has been fully
+  settled and confirmed either through the linked invoice, when an invoice
+  exists, or through full confirmed monthly-balance settlement when no invoice
+  exists for that monthly summary and the settlement covers the same liability.
+  Invoice allocation remains authoritative whenever an invoice exists, and
+  the same liability must never be settled twice. Only full confirmed
+  settlement qualifies; `PENDING_CONFIRMATION`, `DISPUTED`, and
+  `UNDER_INVESTIGATION` payments do not.
 - `OVERDUE`: The issued statement remains unpaid and an approved due-date or
   overdue rule applies. Exact due date and threshold remain unresolved.
-- `CLOSED`: The statement is fully settled or administratively closed under an
-  approved policy that does not erase outstanding liability. CLOSED statements
-  are immutable billing records.
-  Administrative closure must not waive or erase an outstanding liability.
+- `CLOSED`: The statement is fully settled and closed as an immutable billing
+  record. Under ordinary operations, only fully settled statements may be
+  closed. Until a separate Founder-approved closure policy exists, an unpaid
+  statement must not be administratively closed. Any future Founder-approved
+  exception allowing closure with an amount outstanding must keep that
+  liability explicitly recorded, traceable and recoverable; administrative
+  closure is not payment and must not waive or erase liability.
 
 Permitted statement transitions:
 
-- `DRAFT -> ISSUED` when the statement is issued and its items become immutable.
+- `DRAFT -> ISSUED` only after all eligible liabilities assigned to the
+  billing period are reconciled and every liability is included or has been
+  carried forward under the approved rule; unresolved pre-invoice commission
+  disputes block issuance. Issuance makes statement items immutable.
 - `ISSUED -> OVERDUE` only when an approved due-date or overdue rule applies
   and the statement remains unpaid.
-- `ISSUED -> PAID` after full confirmed payment is reconciled to the linked
-  invoice or approved monthly-balance settlement with no invoice.
+- `ISSUED -> PAID` only after full confirmed settlement is reconciled through
+  the linked invoice whenever one exists, or through monthly-balance settlement
+  only when no invoice exists for the monthly summary.
 - `OVERDUE -> PAID` after full confirmed settlement.
-- `PAID -> CLOSED` only through an authorized administrative process or
-  approved policy. A CLOSED statement is immutable.
+- `PAID -> CLOSED` only through an authorized administrative process and only
+  after full settlement under current operations. No unpaid-to-CLOSED
+  transition is permitted unless a separate Founder-approved closure policy
+  later allows it. Any such exception must preserve outstanding liability
+  explicitly as recorded, traceable and recoverable; CLOSED is not PAID.
 - A DRAFT statement must not become PAID and must not be used as a settlement
   target. If monthly-balance settlement occurs where no invoice exists, DRAFT
-  statement history must remain DRAFT or be cancelled/closed under an approved
-  draft-process policy; it must not become a misleading paid billing record.
-- Administrative closure is not a waiver, cancellation or liability-removal
-  mechanism unless a separate Founder-approved policy explicitly authorizes it.
-- CLOSED statements must represent fully settled liabilities. Until a separate
-  Founder-approved policy exists, an unpaid statement must not be closed merely by
-  administrative action. A CLOSED statement may exist only after full confirmed
-  settlement or under a separately approved closure policy.
+  statement history must remain DRAFT unless a separately approved process
+  applies. Such a process must follow the CLOSED restrictions above and must
+  not make the statement a misleading paid billing record.
+- Administrative closure must never silently waive, erase or remove
+  outstanding commission liability. Until a separate Founder-approved
+  closure policy exists, only fully settled statements may transition to
+  CLOSED. A future Founder-approved exception must preserve outstanding
+  liability as explicitly recorded, traceable and recoverable, and must not
+  treat administrative closure as PAID.
 - No statement may become PAID by payment status `PENDING_CONFIRMATION`,
   `DISPUTED`, or `UNDER_INVESTIGATION`.
+- If an included commission becomes disputed after invoice issuance, the
+  statement remains `ISSUED` or `OVERDUE`; the commission record is held as
+  `DISPUTED`, and no payment may be confirmed while that dispute remains
+  unresolved. Resolution restores the commission to `STATEMENTED` and
+  collection continues through the original invoice without changing the
+  statement, invoice, line amount or billing period.
 
 The statement and invoice statuses are complementary: an issued statement
 becomes the source for one issued invoice, and invoice payment is reflected
-back in statement and monthly summary reconciliation. The statement does not
-become PAID until full confirmed payment reaches the linked invoice or other
-approved full settlement target.
+back in statement and monthly summary reconciliation. The statement becomes
+PAID only after full confirmed settlement: through its invoice whenever an
+invoice exists, or through monthly-balance allocation only when no invoice
+exists for the monthly summary. Pending, disputed or under-investigation
+payments do not qualify, and the liability must not be settled twice.
 
 An issued statement may exist without an invoice. In that case, monthly-balance
-settlement is permitted only if no invoice exists for the monthly summary.
-Full confirmed settlement then:
+settlement is permitted only if no invoice exists for the monthly summary and
+only full confirmed settlement of the same liability qualifies. The same
+liability must not also be settled through another allocation. Settlement then:
 
 - becomes the settlement of the monthly summary;
 - changes the issued statement to PAID if it represents the same liability;
 - changes assigned eligible commission records to PAID;
 - does not create an invoice or duplicate the liability.
 
-If an invoice is later created for an existing issued statement, it must be
-created only from that statement's immutable issued items and must not create
-another collectible liability.
+Invoice creation is permitted only before any monthly-balance settlement of
+the summary. Under the common summary lock, invoice creation must re-read the
+summary, statement and payment rows and reject the transaction if the summary
+or statement is `PAID`, any assigned commission is `PAID`, or a confirmed
+monthly-balance allocation exists. A statement settled through the
+monthly-balance route remains paid and can never later produce an invoice.
+Invoice creation otherwise copies only `INCLUDED` items from the statement's
+immutable issued items; `EXCLUDED` and `CANCELLED_DRAFT` lines are never
+invoice lines. It cannot recast settled liability as a new collectible
+invoice.
+An issued invoice must represent every eligible liability still assigned to
+its monthly summary. Before a statement is issued, an eligible liability must
+either be included or be carried forward to an available later period through
+the audited assignment transaction; an unresolved omission blocks issuance.
+If an un-invoiced liability is discovered after statement issuance but before
+invoice creation, the statement remains immutable and invoice creation is
+blocked until that liability is carried forward under the same controls. After
+invoice creation, if an un-invoiced liability is discovered in the summary,
+the invoice remains immutable and that liability may be carried forward only
+if it has no invoice item and no confirmed monthly-balance settlement; use the
+same locked, audited reassignment transaction and an available destination
+period. The liability remains outstanding during the temporary summary
+imbalance and cannot be settled through monthly balance while any invoice
+exists for its source summary. The summary remains `INVOICED`/`OVERDUE` until
+the liability is carried forward and every liability remaining assigned is
+fully settled through its authoritative path. It may become `PAID` or
+`CLOSED` only after all such liabilities are settled, subject to the ordinary
+full-settlement closure rule.
+
+An un-invoiced liability carried forward from an issued period must not be
+present in an issued invoice item and must not have a confirmed monthly-balance
+settlement. If it appears as an `EXCLUDED` issued statement line, preserve
+that line as non-collectible history. Under deterministic locks on both
+summaries, move its existing `monthly_summary_id` to the next billing period
+not yet issued, recompute both summaries, and append audit history. Do not
+change its original `eligible_at`, amount, rate snapshot, or the issued
+statement/invoice. The move itself is not settlement and leaves the carried
+commission `OUTSTANDING`. A summary may become `PAID` after recomputation only
+if all liabilities still assigned to it have already been fully confirmed
+through their authoritative settlement path. An included line in an issued
+statement cannot be carried forward.
 
 #### `commission_invoices`
 
@@ -1144,6 +1379,7 @@ another collectible liability.
 | `statement_id` | `UUID` | FK `commission_statements.id` | Unique | NOT NULL | Source statement |
 | `invoice_reference` | `TEXT` | Unique | NOT NULL | None | Invoice reference |
 | `total_amount` | `NUMERIC(14,2)` |  | NOT NULL | `0.00` | Invoice amount |
+| `currency_code` | `CHAR(3)` |  | NOT NULL | `MYR` | Invoice currency |
 | `status` | `commission_invoice_status_enum` |  | NOT NULL | `ISSUED` | Invoice status |
 | `issued_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Issue time |
 | `due_at` | `TIMESTAMPTZ` |  | Nullable | None | Optional due time |
@@ -1160,8 +1396,9 @@ Permitted invoice transitions:
 - `ISSUED -> PAID` only after full confirmed payment.
 - `OVERDUE -> PAID` only after full confirmed payment.
 - `ISSUED/OVERDUE/PAID -> CANCELLED` is not an ordinary payment transition.
-  Cancellation requires a separately approved policy and must preserve the
-  historical liability record without automatic reallocation or reissue.
+  Ordinary cancellation is disabled until a separately Founder-approved
+  policy and replacement linkage are implemented. It must preserve the
+  historical liability and cannot automatically reallocate or reissue it.
 
 Cross-table invoice integrity requires:
 
@@ -1174,6 +1411,13 @@ Cross-table invoice integrity requires:
 - An invoice item amount must equal the matching source issued statement item
   `commission_amount_snapshot`.
 - Invoice creation must be transactional and copy immutable source lines.
+- A post-issuance commission dispute does not change or detach the invoice
+  item. Block payment confirmation while any invoice commission is disputed;
+  after resolution, accept full confirmed settlement against the same invoice.
+- Carry-forward is prohibited for every commission record present in an
+  issued invoice item, including one whose payment is pending, disputed or
+  under investigation. Invoice ownership remains authoritative regardless of
+  payment status.
 
 ### Monthly summary status lifecycle
 
@@ -1183,52 +1427,87 @@ Cross-table invoice integrity requires:
 - `OPEN`: The summary exists with eligible commission but no issued invoice
   and a positive outstanding balance.
 - `INVOICED`: An issued invoice exists for the monthly summary and its
-  outstanding liability is represented by that invoice.
-- `PAID`: The full liability has been confirmed paid through the issued
-  invoice or, only when no invoice exists, the monthly-balance allocation.
+  complete billed liability is represented by that invoice. An omitted,
+  un-invoiced liability blocks invoice creation until it is carried forward
+  under the audited rule; it cannot be settled through monthly balance while
+  any invoice exists for that summary and is not erased by invoice issuance.
+- `PAID`: The full liability has been fully settled and confirmed through the
+  invoice whenever one exists, or through monthly-balance allocation only when
+  no invoice exists for the summary. Only full confirmed settlement qualifies;
+  pending, disputed or under-investigation payments do not. Invoice allocation
+  remains authoritative whenever an invoice exists, and the same liability
+  must never be settled twice. A carry-forward is not payment; `PAID` is
+  allowed only after every liability still assigned to the summary has been
+  fully settled through its authoritative confirmed-payment path.
 - `OVERDUE`: The summary remains unpaid and its due date or approved
   overdue threshold has been reached. Exact due date and threshold remain
   Founder decisions.
-- `CLOSED`: The summary is fully paid or closed under a later separately
-  approved policy that does not erase unpaid liability. CLOSED records are immutable billing records and
-  cannot accept new payment allocations.
+- `CLOSED`: The summary is fully settled and closed as an immutable billing
+  record. Under ordinary operations, only fully settled summaries may be
+  closed. Until a separate Founder-approved closure policy exists, an unpaid
+  summary must not be administratively closed. Any future Founder-approved
+  exception allowing closure with an amount outstanding must keep that
+  liability explicitly recorded, traceable and recoverable; administrative
+  closure is not payment and must not waive or erase liability. CLOSED records
+  cannot accept new payment allocations under current operations. Any future
+  approved exception must preserve a recovery path for outstanding liability.
 
 Permitted operational transitions:
 
 - `OPEN -> INVOICED` when an invoice is created and issued for the summary.
 - `OPEN -> PAID` only for a full confirmed monthly-balance payment when no
   invoice exists.
-- `INVOICED -> PAID` only after full confirmation of the invoice.
+- `INVOICED -> PAID` only after full confirmation of the invoice and only
+  when no other liability remains outstanding in that summary.
 - `OPEN/INVOICED -> OVERDUE` only when an approved scheduled process applies
   an approved due-date policy and a positive outstanding balance remains.
 - `OVERDUE -> PAID` only after full confirmed payment.
-- `PAID -> CLOSED` only through an authorized staff process or a later
-  approved policy. The exact closure policy is unresolved. OVERDUE,
-  INVOICED, and OPEN summaries must not be closed solely to remove liability.
+- `PAID -> CLOSED` only through an authorized staff process and only after
+  full settlement under current operations. The exact closure policy is
+  unresolved. OPEN, INVOICED and OVERDUE summaries must not be administratively
+  closed while unpaid unless a separate Founder-approved closure policy later
+  allows it.
 - Until a separate closure policy is approved, an unpaid monthly summary must
   remain OPEN, INVOICED or OVERDUE rather than becoming CLOSED. Administrative
-  closure must not silently remove outstanding commission liability.
+  closure must never silently waive, erase or remove outstanding commission
+  liability. Any future Founder-approved exception must preserve it explicitly
+  as recorded, traceable and recoverable, and CLOSED must not be treated as
+  PAID.
 
 Scheduled processes may derive OVERDUE and update denormalized status, but
 must not confirm payment. Staff-authorized transitions require audited actor
 and reason data. CLOSED summaries are immutable; later corrections require a
 separate approved process rather than silent status changes.
 
+Carry-forward may recompute a non-CLOSED source summary and destination summary
+only in the guarded, audited transaction described above. A summary with an
+issued invoice remains `INVOICED` while any liability assigned to it remains
+outstanding; it may transition to `PAID` only after all liabilities still
+assigned to it have full confirmed settlement through their authoritative
+allocation. Moving a liability does not count as settlement. A CLOSED or
+already-PAID summary is never reopened or altered to accommodate a late
+liability.
+
 Invoice lifecycle and cancellation:
 
-- `ISSUED` remains the authoritative collectible liability until it is paid,
-  or cancelled. Partial payment is not supported in the MVP.
-- A cancelled invoice remains a historical liability record and must not be
-  silently converted into a monthly-balance payment target.
-- Reissue or replacement of a cancelled invoice requires a separately approved
-  process. No automatic cancellation/reissue transition is assumed.
-- While cancellation/reissue is unresolved, monthly-summary allocation is
-  prohibited for the same provider and period whenever the cancelled invoice
-  still exists. The cancelled invoice and a monthly-balance allocation must
-  never become independently collectible representations.
-- Cancellation must be transactionally validated and audited. Existing
-  commission records and statement items remain historical unless a separate
-  approved adjustment process changes eligibility or status.
+- `ISSUED` remains the authoritative collectible liability until full confirmed
+  payment. Partial payment is not supported in the MVP.
+- Ordinary operations may not transition an issued or overdue invoice to
+  `CANCELLED`. The existing enum value is reserved until a separate
+  Founder-approved cancellation/replacement policy is documented and
+  implemented; no cancellation or reissue mechanism is currently authorized.
+- A cancelled invoice, if enabled by a future approved policy, remains
+  historical and must not be silently converted into a monthly-balance target.
+  Any future replacement must atomically retire the old collectible path and
+  establish exactly one successor invoice path for the same liability; this
+  requires a later schema revision because the current one-invoice-per-
+  statement constraint has no replacement linkage.
+- Until that policy and schema revision exist, a cancelled invoice does not
+  permit monthly-balance allocation, and all cancellation/replacement requests
+  fail closed. Never cancel an invoice if doing so would remove the only
+  traceable and recoverable collection path for outstanding liability.
+- Existing commission records and statement items remain historical and
+  immutable; invoice cancellation must never adjust or waive their amounts.
 
 #### `commission_invoice_items`
 
@@ -1238,6 +1517,7 @@ Invoice lifecycle and cancellation:
 | `invoice_id` | `UUID` | FK `commission_invoices.id` | NOT NULL | None | Parent invoice |
 | `commission_record_id` | `UUID` | FK `commission_records.id` | NOT NULL | None | Included commission |
 | `line_amount` | `NUMERIC(12,2)` |  | NOT NULL | None | Invoice line amount |
+| `currency_code` | `CHAR(3)` |  | NOT NULL | `MYR` | Currency of the invoice line amount |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
 
 Each `(invoice_id, commission_record_id)` pair is unique. Preventing a
@@ -1249,7 +1529,8 @@ recalculate the original commission amount.
 The source integrity rule is:
 
 - Every `commission_invoice_item.commission_record_id` must exist in
-  `commission_statement_items` under the invoice's source statement.
+  `commission_statement_items` under the invoice's source statement, and that
+  source item must have `line_status = INCLUDED`.
 - A cross-table check or transactional validation is required because ordinary
   foreign keys cannot prove this relationship.
 - Invoice items are immutable after issuance. No invoice line may be modified
@@ -1303,12 +1584,16 @@ Full-payment validation for invoice allocation:
   other state that does not represent an open issued liability.
 - Reject confirmation if the invoice is already linked to another confirmed
   payment allocation.
+- Reject confirmation while any commission record on the invoice is
+  `DISPUTED`; a pending payment may not be confirmed until the commission
+  dispute is resolved. Resolution resumes collection through this same
+  invoice.
 
 The payment status change alone must not confirm payment. Confirmation requires
 the transaction-level amount, invoice, staff, timestamp and audit validations.
 
-`MONTHLY_BALANCE` allocation is restricted to a summary that has no issued
-invoice. It must not be used for a summary while a valid invoice exists.
+`MONTHLY_BALANCE` allocation is restricted to a summary for which no invoice
+exists. It must not be used for a summary while any invoice exists.
 This rule must be enforced transactionally or by a database constraint/trigger,
 including concurrent submissions.
 
@@ -1324,12 +1609,14 @@ Full-payment validation for monthly-balance allocation:
 - Reject confirmation if `outstanding_amount <= 0`.
 - Reject confirmation if another confirmed or otherwise authoritative payment
   allocation already settles the summary.
+- Reject confirmation while any commission liability assigned to the summary
+  is `DISPUTED`; a dispute is not a payment and must be resolved first.
 
 This is a provider-stated commission payment record, not a banking or gateway
-transaction. Partial payments and overpayments are not assumed; if confirmed
-by Founder policy, allocation fields must be adjusted in a later approved
-revision. Duplicate recording is prevented by the optional idempotency key and
-provider/target/payment-reference uniqueness where payment references are used.
+transaction. Partial payments and overpayments are not supported in the MVP.
+Any future change requires approval and a later schema revision. Duplicate
+recording is prevented by the optional idempotency key and provider-wide
+normalized-reference uniqueness across both allocation targets.
 
 Payment confirmation audit:
 
@@ -1340,18 +1627,18 @@ Payment confirmation audit:
   `provider_profile_id`.
 - Provider self-confirmation is prohibited. Staff role and provider ownership
   must be enforced transactionally or by a database trigger.
-- On confirmation reversal or transition to disputed/investigation/resolution,
-  preserve `confirmed_by_account_id` and `wefix_confirmed_at` as immutable
-  confirmation-history values. Append the reversal/dispute event to audit
-  history instead of silently clearing them.
+- A confirmed payment cannot be reversed or moved to disputed/investigation/
+  resolution in ordinary operations. No reversal workflow is approved. If a
+  future Founder-approved policy permits one, preserve
+  `confirmed_by_account_id` and `wefix_confirmed_at`, append the event to audit
+  history, and define its settlement-total/status effects before implementation.
 
 Allocation duplicate protection:
 
 - The same real-world provider payment must not be represented once as an
-  invoice allocation and again as a monthly-balance allocation. When a payment
-  reference is supplied, references must be unique within the provider and
-  across both allocation targets through transaction validation or a provider-
-  level alternate duplicate key.
+  invoice allocation and again as a monthly-balance allocation. When supplied,
+  the normalized reference is unique across all targets and statuses for the
+  provider by a provider-wide unique expression index.
 - Idempotency keys prevent duplicate application submission for the same
   request. They do not prove that a real-world payment is unique.
 - Without a supplied reference or idempotency key, duplicate real-world payment
@@ -1378,19 +1665,46 @@ Cross-table provider integrity requires:
 | `rater_account_id` | `UUID` | FK `accounts.id` | NOT NULL | None | Rater |
 | `rated_account_id` | `UUID` | FK `accounts.id` | NOT NULL | None | Rated party |
 | `score` | `SMALLINT` |  | NOT NULL | None | Rating 1–5 |
+| `review_text` | `TEXT` |  | NOT NULL | None | Required written review submitted by the eligible customer |
 | `visibility_status` | `rating_visibility_status_enum` |  | NOT NULL | `HIDDEN` | Hidden or published |
 | `submitted_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Submission time |
 
-The rating schema intentionally preserves both rating-only and potential
-written-review revisions. The Founder decision conflict is unresolved:
+The approved MVP review requirement is a customer rating and required written
+review for an eligible booking, consistent with PRD FR-REV-001. A row-level
+CHECK rejects empty/whitespace-only `review_text`; no maximum length is
+specified here. `ct_rating_customer_eligibility` validates that
+`rater_account_id = bookings.customer_account_id` and
+`rated_account_id` equals the account owning the booking's provider profile.
+The unique `(booking_id, rater_account_id)` key prevents duplicate initial
+submissions. Providers cannot submit ratings for customers. A rating is
+eligible only when the booking status is `COMPLETED` and its latest
+`job_completions` submission is `CONFIRMED` or `ADMIN_CONFIRMED`; the trigger
+defines latest as the row with the greatest `submission_number`. It rejects
+cancelled, no-show, incomplete and otherwise invalid bookings.
+Until a Founder rule is approved, an unresolved no-show report or any
+rectification request not in `REJECTED` or `CONFIRMED` also blocks a review.
+The parent relationship is revalidated under lock on insertion and on changes
+to booking/completion eligibility so later status changes cannot silently
+invalidate eligibility.
 
-- The PRD currently describes customer ratings and written reviews.
-- Later provider-flow founder decisions describe rating-only feedback.
+`visibility_status = HIDDEN` means the review is not publicly/provider
+visible; only a moderation operation with explicit permission may change it
+to `PUBLISHED`. No additional moderation status is introduced. Hidden reviews
+are visible only to the submitting customer and authorized moderation staff.
+The provider receives the review only after it is `PUBLISHED`. Every
+visibility change is append-audited with actor, reason, old/new visibility,
+timestamp and target ID.
 
-The schema may support a future optional review text column or separate review
-table without redesigning booking/rating ownership. Until the conflict is
-resolved, no written-review requirement should be silently implemented or
-removed.
+Authenticated customers and providers read public reviews only through the
+typed `api.list_published_provider_reviews(provider_profile_id)` projection.
+It returns only rating ID, provider profile ID, score, written review and
+submission time, and filters to `PUBLISHED`; it never returns reviewer account
+or booking identifiers. Hidden reviews remain available only to their author
+and authorized assigned moderators through separate scoped reads. No
+authenticated role receives direct base-table SELECT that could expose
+moderation or reviewer fields. Providers have no insert, update, delete or
+moderation permission. Rejected/hidden content remains `HIDDEN`; no new
+moderation status is introduced.
 
 #### `rating_edit_history`
 
@@ -1400,6 +1714,10 @@ removed.
 | `rating_id` | `UUID` | FK `ratings.id` | NOT NULL | None | Rating edited |
 | `previous_score` | `SMALLINT` |  | NOT NULL | None | Prior score |
 | `new_score` | `SMALLINT` |  | NOT NULL | None | New score |
+| `previous_review_text` | `TEXT` |  | NOT NULL | None | Prior required review text |
+| `new_review_text` | `TEXT` |  | NOT NULL | None | Updated required review text |
+| `actor_account_id` | `UUID` | FK `accounts.id` | NOT NULL | None | Customer/editor authorized by the approved edit policy |
+| `reason` | `TEXT` |  | Nullable | None | Edit reason, if required by the approved edit policy |
 | `edited_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Edit time |
 
 ### 4.6 Communication and Support
@@ -1475,6 +1793,7 @@ Proposed integrity controls:
 | `submitter_account_id` | `UUID` | FK `accounts.id` | NOT NULL | None | Submitter |
 | `booking_id` | `UUID` | FK `bookings.id` | Nullable | None | Linked booking |
 | `quotation_request_id` | `UUID` | FK `quotation_requests.id` | Nullable | None | Linked marketplace request |
+| `reported_rating_id` | `UUID` | FK `ratings.id` | Nullable | None | Review reported through this complaint, if applicable |
 | `category` | `TEXT` |  | NOT NULL | None | Complaint category |
 | `description` | `TEXT` |  | NOT NULL | None | Complaint description |
 | `severity` | `complaint_severity_enum` |  | NOT NULL | `NORMAL` | Pending approved classification |
@@ -1503,6 +1822,7 @@ Proposed integrity controls:
 | `actor_account_id` | `UUID` | FK `accounts.id` | NOT NULL | None | Acting account |
 | `event_type` | `complaint_event_type_enum` |  | NOT NULL | None | Note, evidence, escalation or resolution |
 | `details` | `TEXT` |  | Nullable | None | Event content |
+| `customer_visible` | `BOOLEAN` |  | NOT NULL | `false` | Explicitly approved customer-facing update; internal by default |
 | `storage_file_id` | `UUID` | FK `storage_files.id` | Nullable | None | Attached evidence |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Event time |
 
@@ -1521,6 +1841,15 @@ Proposed integrity controls:
 | `body` | `TEXT` |  | NOT NULL | None | Safe notification text |
 | `read_at` | `TIMESTAMPTZ` |  | Nullable | None | Read time |
 | `created_at` | `TIMESTAMPTZ` |  | NOT NULL | `now()` | Creation time |
+
+`NOTE`, `EVIDENCE`, `ASSIGNMENT` and `ESCALATION` events are always internal.
+Only `STATUS_CHANGE` or `RESOLUTION` events may set
+`customer_visible = true`, enforced by a row-local CHECK and operation-specific
+staff RPC. Customer-visible rows expose only safe event type, details and
+timestamp through a scoped read; never expose actor IDs, storage IDs or
+internal rows to customers/providers. Internal notes and evidence metadata
+are readable only by the Super Admin or authorized, actively assigned staff.
+Events are append-only; corrections create new events and audit records.
 
 #### `notification_outbox`
 
@@ -1644,6 +1973,198 @@ transaction/trigger validation:
 These cross-table rules must be enforced transactionally or with constraints
 and must not rely solely on client validation.
 
+### Ownership and relationship integrity
+
+- Declare the following composite keys and foreign keys (the referenced
+  unique keys must be declared before each FK):
+  - `addresses`: `UNIQUE (id, account_id)`; both `quotation_requests` and
+    `bookings` use `FOREIGN KEY (address_id, customer_account_id)
+    REFERENCES addresses (id, account_id) ON DELETE RESTRICT`.
+  - `quotations`: `UNIQUE (id, quotation_request_id, provider_profile_id)`;
+    `quotation_request_providers(quotation_id, quotation_request_id,
+    provider_profile_id)` references that tuple when `quotation_id` is not
+    null.
+  - `quotation_versions`: `UNIQUE (id, quotation_id)`;
+    `quotation_selections(quotation_version_id, quotation_id)` references
+    that tuple.
+  - `commission_records`: bookings declare `UNIQUE (id, provider_profile_id)`;
+    commission records use `FOREIGN KEY (booking_id, provider_profile_id)
+    REFERENCES bookings (id, provider_profile_id) ON DELETE RESTRICT`.
+  - `commission_records(commission_rate_id, rate_percentage_snapshot,
+    rate_effective_from_snapshot)` references the corresponding unique
+    `(id, rate_percentage, effective_from)` on `commission_rates`.
+  - `ratings` declares `UNIQUE (id, booking_id)`; a complaint with
+    `reported_rating_id` uses `FOREIGN KEY (reported_rating_id, booking_id)
+    REFERENCES ratings (id, booking_id) ON DELETE RESTRICT`.
+- The composite keys above prevent mismatched parent identifiers, but do not
+  prove all lifecycle and parent-chain relationships. Implement the following
+  named, deferred constraint-trigger checks; each trigger must raise an
+  exception on mismatch. Before reading a referenced parent value, lock that
+  parent row `FOR UPDATE`, then re-read and validate it. `FOR KEY SHARE` is
+  insufficient because PostgreSQL permits it to coexist with updates to
+  non-key parent columns used by these invariants.
+  - `ct_quotation_selection_integrity` on
+    `quotation_selections`: selected quotation belongs to
+    `quotation_request_id`, selected version belongs to `quotation_id`, and
+    `selected_by_account_id` equals that request's customer. On
+    `bookings`, `ct_booking_selection_integrity` additionally requires the
+    booking customer/provider/service to match the selected request/quotation
+    and the selected quote version. For instant bookings,
+    `quotation_selection_id` remains null.
+  - `ct_quotation_current_version_integrity` on `quotations`: a non-null
+    `current_version_id` must reference a version of that same quotation.
+  - `ct_address_snapshot_owner` on request/booking insert: if
+    `source_address_id` is populated, it must equal the record's `address_id`
+    and belong to its customer. Snapshot data is immutable afterward.
+  - `ct_provider_subtype_integrity` on provider and subtype-table
+    insert/update/delete, `DEFERRABLE INITIALLY DEFERRED`: at commit, exactly
+    one subtype row exists and matches `provider_type`. This check cannot be
+    reduced to a simple FK because both subtype tables are optional one-to-one
+    extensions.
+  - `ct_provider_verification_document_integrity` on
+    `provider_verification_documents`: the document's `provider_type` must
+    match the provider type reached through its application, and any
+    `reviewed_by_account_id` must be an authorized reviewer for that
+    application. Reject mismatches rather than trusting the duplicated type
+    value.
+  - `ct_chat_participants` on chat thread insert/update: the customer and
+    provider must equal the booking parties, or the request customer and an
+    invited/eligible provider in `quotation_request_providers`. Reject changes
+    to parent participant IDs after messages exist.
+  - `ct_rating_customer_eligibility` on rating insert and on relevant
+    booking/completion changes: the rater must be the linked booking's
+    customer; the rated account must own that booking's provider profile; the
+    booking must be `COMPLETED`; the latest completion submission must be
+    `CONFIRMED` or `ADMIN_CONFIRMED`; no unresolved no-show report may exist;
+    and no rectification request may remain outside `REJECTED` or `CONFIRMED`.
+    Lock the booking and relevant completion/no-show/rectification rows, then
+    re-read before validating. If an update would make an existing
+    rating ineligible, reject that update unless a separately approved
+    moderation/eligibility policy governs it. Providers cannot rate customers. The trigger
+    checks eligibility from parent rows, not caller-supplied participant IDs.
+  - `ct_complaint_parent_and_submitter` on complaint insert/update and parent
+    participant changes: exactly one supported parent is required by a
+    row-level CHECK; the trigger validates submitter participation for that
+    booking or quotation request. A rating-related complaint must reference
+    the same booking as the rating through a composite FK and must not use a
+    quotation-request parent. No unlinked or other polymorphic complaint type
+    is supported.
+  - `ct_job_evidence_owner` on job-evidence insert/update: when either purpose
+    ID is set, its completion/rectification event must belong to the same
+    `booking_id`; enforce the row-local allowed-purpose/category rule
+    separately.
+  - `ct_storage_parent_integrity` on `storage_files` and each typed-link
+    insert: `file_category`, owner account, parent type/ID and typed-link row
+    must agree. Validate provider verification files against the uploader's
+    own application; request attachments against their request; job evidence
+    against its booking; chat images against a participant's thread; and
+    complaint evidence against the authorized case. Reject orphaned or
+    mismatched storage metadata before finalization.
+  - `ct_commission_source_integrity` on commission record insert and changes
+    to its source booking/rate/summary: provider must equal the booking
+    provider; `eligible_amount` must equal the booking's final accepted price;
+    `eligible_at` must fall within the referenced rate's half-open effective
+    period; and a linked monthly summary must have the same provider. Validate
+    the summary assignment against the MYT cutoff and actual billing-period
+    rules; do not require the summary period to contain `eligible_at`.
+  - `ct_commission_rate_approval_integrity` on commission-rate insert and
+    permitted prior-row closure: the approver must be the one configured
+    active staff account with `accounts.is_founder_approver = true`; the
+    authenticated Founder-only RPC must verify the caller's `auth.uid()`
+    maps to that account; append-only proposal and approval `audit_logs`
+    events must target the rate-row ID, the proposal actor must match
+    `created_by_account_id`, and the approval actor/time must match the
+    Founder fields. All rate/audit writes are atomic. Runtime roles cannot set
+    or change the Founder flag.
+  - `ct_commission_statement_item_integrity` on statement-item changes and
+    commission billing-period reassignment: an INCLUDED line must match the
+    statement's provider/summary, immutable commission amount and `MYR`
+    currency from its source commission. EXCLUDED
+    historical lines may refer to a carried-forward commission only when the
+    line is non-collectible and no invoice item exists; a CANCELLED_DRAFT
+    line remains valid only under a DRAFT parent. Reassignment must reject
+    issued-invoice items and confirmed monthly-balance settlement, lock and
+    revalidate source/destination summaries, and append audit history.
+  - `ct_invoice_source_integrity` on invoice-item insert/update and invoice or
+    statement source changes: every invoice item must be in the invoice's
+    source statement, match an `INCLUDED` statement-item commission ID and
+    amount/currency, and match provider ownership through the statement,
+    summary and commission. Invoice and statement totals aggregate only
+    matching `MYR` line rows.
+    Issued invoice/statement items reject update/delete.
+- Parent IDs and immutable source values used by these checks must not be
+  mutable after dependent records exist. Add `BEFORE UPDATE` guards on the
+  relevant booking, quotation, statement and invoice columns. For any
+  permitted parent-field change, the parent update routine must acquire
+  `FOR UPDATE` on that parent before changing the field, then revalidate all
+  dependent rows under that lock. Child creation and parent mutation therefore
+  contend on the same row lock; whichever acquires it second must re-read the
+  committed/current values and validate the invariant before commit. No
+  check-then-write path may rely on an unlocked `NOT EXISTS` query.
+- Trigger implementations must be idempotent and handle DELETE/UPDATE by
+  validating both old and new parent keys. Constraint triggers are
+  `AFTER ... FOR EACH ROW DEFERRABLE INITIALLY DEFERRED`; local checks such as
+  exactly-one-parent and nonnegative values remain ordinary row-level CHECKs.
+  Do not use a trigger that silently repairs or rewrites financial amounts.
+
+- Provider subtype consistency spans `provider_profiles` and its subtype
+  tables. A deferred constraint trigger must enforce exactly one matching
+  subtype: `INDIVIDUAL` requires `individual_provider_profiles` only, and
+  `REGISTERED_BUSINESS` requires `registered_business_profiles` only. A
+  row-level CHECK cannot enforce this cross-table invariant.
+- Add `UNIQUE (addresses.id, addresses.account_id)` and composite foreign
+  keys from `quotation_requests(address_id, customer_account_id)` and
+  `bookings(address_id, customer_account_id)` to that pair. This prevents a
+  caller from using another account's mutable address. A transaction/trigger
+  must also validate the snapshot's source address and owner when the snapshot
+  is created; snapshot contents remain independent and immutable.
+- `chat_threads` must have exactly one booking or quotation-request parent
+  (row-level CHECK). A deferred constraint trigger validates that the thread's
+  customer and provider are the booking participants, or that its customer
+  owns the quotation request and its provider is the request's invited/
+  eligible provider. Parent uniqueness is enforced separately.
+- `ct_rating_customer_eligibility` validates that each rating's rater is the
+  booking customer, the rated account owns the booking's provider profile,
+  the booking is `COMPLETED`, and its latest completion submission is
+  `CONFIRMED` or `ADMIN_CONFIRMED`. It rejects cancelled, no-show and
+  incomplete bookings. Until a Founder decision says otherwise, an
+  unresolved no-show report or unconfirmed rectification request also blocks
+  review submission. Providers cannot rate customers.
+- A complaint must reference exactly one supported parent: a booking or a
+  quotation request (row-level XOR CHECK). A deferred constraint trigger
+  validates that the submitter is a participant in the selected interaction.
+  For a rating complaint, a composite foreign key requires the rating and
+  complaint to reference the same booking. No unlinked or unsupported
+  polymorphic parent is allowed. Complaint assignment and event rows reference
+  the same complaint; assignee authorization is transactional.
+- `job_evidence` ownership by completion/rectification event and its booking
+  requires a trigger or transaction check, because ordinary CHECK constraints
+  cannot query the referenced rows.
+- Polymorphic references in `storage_files`, `notifications` and
+  `audit_logs` are not foreign keys. A trusted transaction must validate
+  entity type, entity ID, ownership/recipient scope and the corresponding
+  typed parent. RLS must not authorize access solely from a client-supplied
+  type/ID pair.
+
+### Foreign-key deletion behavior
+
+Every foreign key uses `ON DELETE RESTRICT` unless an exception below is
+explicitly listed. The only currently specified exception is
+`address_snapshots.source_address_id ON DELETE SET NULL`. No `ON DELETE
+CASCADE` behavior is currently authorized; any future cascade requires a
+specific schema revision and approval even for disposable mapping rows.
+Physical deletion is not the normal lifecycle for accounts,
+providers, bookings, complaints, financial records or audit records; use
+deactivation/soft removal and retain the referenced rows. No financial or
+audit child is deleted by cascading from its parent.
+
+- `address_snapshots.source_address_id` may use `ON DELETE SET NULL`; the
+  immutable snapshot fields preserve the address used for the transaction.
+  This is the only currently specified SET NULL relationship. All other
+  optional historical actor/source references remain RESTRICT.
+- Account deactivation does not delete the account row. Actor foreign keys in
+  histories and audit records therefore remain resolvable.
+
 ## 6. Relationship Cardinality
 
 | Relationship | Cardinality |
@@ -1686,32 +2207,60 @@ and must not rely solely on client validation.
 
 ## 7. Required Indexes
 
+PostgreSQL does not automatically index referencing-side foreign-key columns.
+The list below is the documented baseline for known query, authorization,
+uniqueness and reconciliation paths; it is not a claim that every FK column
+has a standalone index. Before implementation, compare the full FK register
+and RLS ownership filters with expected query patterns and data volume, add
+indexes where joins, parent-change/delete checks or scoped reads require them,
+and verify representative plans. Do not add blanket indexes without a
+workload or integrity need.
+
 - `accounts(auth_user_id)`, unique.
+- `accounts(is_founder_approver) WHERE is_founder_approver`, unique partial
+  index so no more than one designated Founder account exists.
+- `accounts(support_assigned_to_account_id)` where non-null.
 - `customer_profiles(account_id)`, unique.
 - `provider_profiles(account_id)`, unique.
 - `provider_profiles(verification_status, profile_readiness, availability_status)`.
 - `provider_verification_applications(provider_profile_id, status)`.
+- `provider_verification_applications(assigned_to_account_id, status)` where
+  `assigned_to_account_id IS NOT NULL`.
 - `services(category_id, is_active)`.
 - `provider_services(provider_profile_id, service_id, status)`.
 - `provider_service_areas(provider_profile_id, pilot_area_id, status)`.
 - `addresses(account_id, is_deleted)`.
+- `addresses(id, account_id)`, unique for address-owner composite foreign keys.
 - `addresses(pilot_area_id)`.
 - `quotation_requests(customer_account_id, status, created_at)`.
+- `quotation_requests(operations_assigned_to_account_id, status)` where
+  `operations_assigned_to_account_id IS NOT NULL`.
 - `quotation_request_providers(quotation_request_id, provider_profile_id)`, unique.
+- `quotations(id, quotation_request_id, provider_profile_id)`, unique for the
+  composite provider-response foreign key.
 - `quotation_request_providers(provider_profile_id, response_status)`.
 - `address_snapshots(source_address_id)`.
 - `provider_verification_documents(application_id, document_type)`.
 - `provider_verification_documents(storage_file_id)`.
+- `provider_verification_events(application_id, created_at)`.
 - `quotations(quotation_request_id, provider_profile_id, status)`.
 - `quotation_versions(quotation_id, version_number)`, unique.
+- `quotation_versions(id, quotation_id)`, unique for the version/quote
+  composite foreign key.
 - `quotation_versions(valid_until)`.
 - `quotation_selections(quotation_request_id)`, unique.
 - `quotation_selections(quotation_id)`.
 - `quotation_selections(quotation_version_id)`.
 - `quotation_selections(quotation_request_id, quotation_id, quotation_version_id)`.
 - `bookings(customer_account_id, status, created_at)`.
+- `bookings(id, provider_profile_id)`, unique for the commission source FK.
 - `bookings(provider_profile_id, status, scheduled_start_at)`.
+- `bookings(operations_assigned_to_account_id, status)` where
+  `operations_assigned_to_account_id IS NOT NULL`.
 - `bookings(address_snapshot_id)`.
+- `bookings(quotation_selection_id)`, unique where
+  `quotation_selection_id IS NOT NULL`; one selected quotation creates at
+  most one booking.
 - `booking_status_history(booking_id, created_at)`.
 - `booking_schedule_proposals(booking_id, status)`.
 - `booking_cancellations(booking_id)`.
@@ -1725,9 +2274,14 @@ and must not rely solely on client validation.
 - `commission_records(booking_id, provider_profile_id)`, composite unique FK
   support for matching the booking provider where composite enforcement is used.
 - `commission_rates(is_active, effective_from, effective_to)`.
+- `commission_rates(id, rate_percentage, effective_from)`, unique for the
+  immutable commission-rate snapshot foreign key.
 - `commission_records(provider_profile_id, status, created_at)`.
+- `commission_records(monthly_summary_id, status, eligibility_status)` for
+  billing-period reconciliation and carry-forward checks.
 - `commission_status_history(commission_record_id, created_at)`.
-- `provider_monthly_commissions(provider_profile_id, period_start, period_end)`, unique.
+- `provider_monthly_commissions(provider_profile_id, period_start)`, unique;
+  enforce month-range exclusion as described in Sections 4.5 and 8.
 - `commission_statements(monthly_summary_id)`, unique.
 - `commission_statements(provider_profile_id, period_start, period_end)`, unique.
 - `commission_statement_items(statement_id, commission_record_id)`, unique.
@@ -1744,16 +2298,31 @@ and must not rely solely on client validation.
 - `provider_commission_payments(provider_profile_id, status, created_at)`.
 - `provider_commission_payments(confirmed_by_account_id, status)`.
 - `provider_commission_payments(idempotency_key)`, unique where non-null.
-- `provider_commission_payments(invoice_id, payment_reference)`, unique partial index where reference is non-null.
-- `provider_commission_payments(monthly_summary_id, payment_reference)`, unique partial index where reference is non-null.
-- `provider_commission_payments(provider_profile_id, payment_reference)`, recommended provider-wide duplicate review index where reference is non-null.
-- `ratings(booking_id, rater_account_id)`, unique.
+- `provider_commission_payments(invoice_id)`, unique where
+  `invoice_id IS NOT NULL AND status = 'CONFIRMED'`.
+- `provider_commission_payments(monthly_summary_id)`, unique where
+  `monthly_summary_id IS NOT NULL AND status = 'CONFIRMED'`.
+- One provider-wide unique expression index on
+  `provider_commission_payments(provider_profile_id,
+  upper(regexp_replace(btrim(payment_reference), '[[:space:]]+', '', 'g')))`
+  where `payment_reference IS NOT NULL AND
+  regexp_replace(btrim(payment_reference), '[[:space:]]+', '', 'g') <> ''`.
+  This replaces target-scoped reference uniqueness and covers all settlement
+  targets/statuses.
+- `ratings(booking_id, rater_account_id)` and `ratings(id, booking_id)`,
+  unique.
 - `chat_threads(booking_id)`, `chat_threads(quotation_request_id)`.
 - `chat_messages(thread_id, sent_at)`.
 - `chat_message_reports(status, created_at)`.
+- `chat_message_reports(message_id)`.
 - `voice_call_records(booking_id, started_at)`.
 - `complaints(status, severity, created_at)`.
-- `complaint_assignments(complaint_id, assignee_account_id)`.
+- `complaints(reported_rating_id)` where non-null.
+- `complaint_assignments(complaint_id, assignee_account_id)`, unique where
+  `released_at IS NULL`.
+- `complaint_events(complaint_id, created_at)`.
+- `job_evidence(job_completion_id)` where non-null.
+- `job_evidence(rectification_event_id)` where non-null.
 - `notifications(recipient_account_id, read_at, created_at)`.
 - `notification_outbox(status, next_attempt_at)`.
 - `notification_outbox(notification_id)`.
@@ -1761,134 +2330,267 @@ and must not rely solely on client validation.
 - `push_device_tokens(account_id, is_enabled)`.
 - `storage_files(owner_entity_type, owner_entity_id)`.
 - `storage_files(owner_account_id, file_category)`.
+- `storage_files(bucket_name, object_path)`, unique.
 - `audit_logs(target_entity_type, target_entity_id, created_at)`.
 - `audit_logs(actor_account_id, created_at)`.
 
-## 8. Unique Constraints and Check Constraints
+## 8. Constraint Types and Transaction Integrity
+
+PostgreSQL constraint types are not interchangeable. An ordinary `CHECK` is
+limited to the current row; it must not query another table or enforce an
+aggregate. Use `UNIQUE` for duplicate keys, foreign keys for references,
+`EXCLUDE` for overlapping ranges, triggers for cross-row invariants, and
+transaction-level validation for coordinated financial and workflow changes.
 
 ### Unique constraints
 
-- `accounts.auth_user_id`.
-- One customer profile and one provider profile per account.
-- Only one active `account_roles` row per account and role; a revoked row may
-  be retained and reassigned as a new row.
-- One selected quotation per quotation request.
-- One row in `quotations` per provider per quotation request.
-- One provider response row per provider per quotation request.
-- Incrementing quote versions are unique within each quotation.
-- One direct payment record per booking.
-- At most one commission record per booking.
-- Commission records are assigned to at most one monthly summary.
-- Each provider has at most one monthly summary and one primary statement per
-  period.
-- One active commission rate may apply at a time; historical
-  `commission_records.rate_percentage_snapshot` is immutable.
-- Commission rate effective periods must not overlap for active applicable
-  rates.
-- Each commission statement item includes a commission once per statement.
-- Each invoice includes a commission once per invoice.
-- One invoice per commission statement.
-- One booking per quotation selection through a unique partial index on
-  `bookings.quotation_selection_id`.
-- One job completion submission number per booking.
-- One rating per rater per booking.
-- One push token registration per account and device identifier; token renewal
-  updates the existing row or creates a new audited registration.
-- Unique stable outbox event key.
+- `accounts.auth_user_id`; at most one Founder approver via
+  `UNIQUE (is_founder_approver) WHERE is_founder_approver`; one
+  customer/provider profile per account.
+- One active `account_roles` row per account and role; revocation is retained
+  and reassignment creates a new row.
+- One selection per quotation request; one quotation and one provider response
+  per provider/request; one version number per quotation.
+- Composite unique keys `(id, quotation_request_id, provider_profile_id)` on
+  `quotations`, `(id, quotation_id)` on `quotation_versions`, and
+  `(id, provider_profile_id)` on `bookings` support the cross-table foreign
+  keys in Section 5.
+- One direct payment record per booking; one commission record per booking.
+- One commission assignment per commission record; one summary and primary
+  statement per provider/calendar month.
+- `commission_rates(id, rate_percentage, effective_from)` supports the
+  commission-record snapshot foreign key.
+- One statement item per statement/commission and one invoice item per
+  invoice/commission; one invoice per statement.
+- One booking per non-null quotation selection; one completion submission
+  number per booking; one rating per rater per booking.
+- One push-device row per account/device and one stable outbox event key.
+- One provider-wide normalized payment reference across every settlement
+  target, payment status and concurrent transaction (see Section 7).
 
-### Check constraints
+Global uniqueness of a collectible commission across issued statements and
+invoices is dependent on parent/line state and cannot be expressed as a
+partial unique index joining to those parents. Enforce it transactionally
+with row locks and triggers. An issued `EXCLUDED` or a DRAFT
+`CANCELLED_DRAFT` historical line is non-collectible and may remain linked to
+the commission after an authorized carry-forward; it must never be copied
+into an invoice.
+Only one current billing assignment and one collectible issued invoice path
+may exist for a liability. Local statement/invoice item uniqueness remains a
+normal `UNIQUE`.
 
-- `ratings.score BETWEEN 1 AND 5`.
-- `provider_availability_windows.weekday BETWEEN 1 AND 7`.
-- `provider_availability_windows.start_time < end_time`.
-- `provider_unavailable_dates.start_at < end_at`.
-- `storage_files.size_bytes >= 0`.
-- `commission_statement_items.line_status = EXCLUDED or CANCELLED_DRAFT`
-  requires `excluded_at`, `excluded_by_account_id` and an exclusion reason.
-- `commission_statement_items.line_status = INCLUDED` requires no exclusion
-  metadata.
-- `job evidence and voice call GPS coordinates` must be within valid ranges.
-- `direct_payment_records.amount IS NULL OR amount >= 0`.
-- `commission_rates.rate_percentage >= 0`.
-- `commission_rates.effective_to IS NULL OR
-  effective_to >= effective_from`.
-- `commission_records.eligible_amount >= 0`.
-- `commission_records.commission_amount >= 0`.
-- `commission_records.commission_amount` equals
-  `eligible_amount * rate_percentage_snapshot / 100` at generation time.
-- `commission_records.commission_amount` must be the two-decimal rounded
-  result of the calculation above.
-- `commission_statement_items.commission_amount_snapshot` must equal the
-  source `commission_records.commission_amount`.
-- `commission_invoice_items.line_amount` must equal the matching source issued
-  statement item `commission_amount_snapshot`.
-- `commission_statements.total_commission_amount` must equal the sum of its
-  issued statement item amounts.
-- `commission_invoices.total_amount` must equal the sum of its invoice item
-  line amounts.
-- `provider_monthly_commissions.period_end >= period_start`.
-- `provider_monthly_commissions.total_commission_amount`,
-  `paid_amount`, and `outstanding_amount` are non-negative.
-- `provider_commission_payments.amount > 0`.
-- Provider commission payment amount must equal the full outstanding invoice
-  amount or full outstanding monthly summary balance, according to allocation
-  type. Lower and higher amounts must not be confirmable.
-- Invoice allocations require the invoice status to be `ISSUED` or `OVERDUE`
-  and the invoice
-  to have no existing confirmed or authoritative duplicate payment allocation.
-- Monthly-balance allocations require a positive outstanding balance and no
-  issued invoice for the same provider monthly summary.
-- `provider_commission_payments.status = CONFIRMED` requires
-  `confirmed_by_account_id IS NOT NULL` and
-  `wefix_confirmed_at IS NOT NULL`.
-- Provider commission payment allocation requires exactly one target:
-  `(invoice_id IS NOT NULL) XOR (monthly_summary_id IS NOT NULL)`.
-- Duplicate payment submission is prevented by:
-  - unique `idempotency_key` when supplied;
-  - allocation-target plus payment-reference uniqueness when supplied;
-  - transaction-level reuse of an existing submitted or confirmed payment
-    record for the same idempotency key or reference.
-- These controls prevent duplicate requests and duplicate representations within
-  WeFix Home. They do not prove whether a real-world bank transfer or provider
-  payment was unique.
-- An absent payment reference is supported; duplicate request detection then
-  depends on idempotency key, explicit allocation context and approved manual
-  review. The schema must not infer duplicate real-world payment solely because
-  no reference exists.
-- Invoice payments must use `allocation_type = INVOICE`.
-- Monthly-balance payments must use
-  `allocation_type = MONTHLY_BALANCE`.
-- `quotation_versions.price_amount >= 0`.
-- `provider_services.listed_price IS NULL OR listed_price >= 0`.
-- `bookings.scheduled_end_at IS NULL OR scheduled_start_at IS NOT NULL AND
-  scheduled_end_at > scheduled_start_at`.
-- `chat_threads` must set exactly one of booking or quotation request.
-- `chat_threads.booking_id` is unique where non-null.
-- `chat_threads.quotation_request_id` is unique where non-null.
-- `chat_threads` must fail validation when both or neither parent reference is set.
-- `job_evidence.job_completion_id` and `job_evidence.rectification_event_id`
-  must not both identify the same evidence as its purpose owner.
-- `job_evidence.booking_id` must correspond to the booking referenced by the
-  selected completion or rectification event.
-- `bookings.quotation_selection_id` is unique where non-null.
-- `bookings.source_type = QUOTATION` requires `quotation_selection_id`;
-  `source_type = INSTANT_BOOKING` requires it to be null.
-- Quotation-originated booking customer, provider and service values must match
-  the selected quotation/request; proposed implementation is a transaction-
-  level composite validation or application-triggered invariant.
-- `quotation_request_providers.quotation_id`, if set, must belong to the same
-  quotation request and provider profile.
-- `quotations.current_version_id`, if set, must belong to the corresponding
-  quotation.
-- `quotation_selections.quotation_id` must belong to
-  `quotation_selections.quotation_request_id`.
-- `quotation_selections.quotation_version_id` must belong to the selected
-  `quotation_id`.
-- `job_completions.submission_number >= 1`.
-- `storage_files.deleted_at` does not hide a preservation hold:
-  `NOT (preservation_hold AND deleted_at IS NOT NULL)`.
-- Job evidence must link to its booking and exactly one purpose owner for
-  completion or rectification evidence where required.
+### Row-level CHECK constraints
+
+These are checks of fields on the same row only:
+
+- Ratings: `score BETWEEN 1 AND 5`.
+- Ratings: `length(btrim(review_text)) > 0`; written review text is required.
+- Currency-bearing rows: `currency_code = 'MYR'` on `quotation_versions`,
+  `provider_services`, `bookings`, `direct_payment_records`,
+  `commission_records`, `provider_monthly_commissions`,
+  `commission_statements`, `commission_statement_items`,
+  `commission_invoices`, `commission_invoice_items` and
+  `provider_commission_payments`.
+- Availability: `weekday BETWEEN 1 AND 7`, `start_time < end_time`;
+  unavailability: `start_at < end_at`.
+- Storage: `size_bytes >= 0`; `storage_files` enforces the category MIME
+  allowlist and 10 MiB/20 MiB maximum for the row's category; a
+  preservation-held file cannot be marked deleted. These are row-local
+  checks; validating actual bytes and malware scanning occurs before the
+  trusted finalization transaction inserts metadata.
+- Statement-line exclusion (`EXCLUDED` or `CANCELLED_DRAFT`) requires
+  `excluded_at`, `excluded_by_account_id` and a reason; `INCLUDED` has no
+  exclusion metadata.
+- Coordinates for job evidence and voice-call records are within valid ranges.
+- Direct-payment amount is NULL or non-negative; quote/listed prices are
+  non-negative; scheduled end is later than a non-null scheduled start.
+- Commission rate: `rate_percentage >= 0`, `effective_to IS NULL OR
+  effective_to > effective_from`, and `founder_approved_at <= effective_from`.
+- Commission record: eligible amount and commission amount are non-negative;
+  `commission_amount = ROUND(eligible_amount *
+  rate_percentage_snapshot / 100, 2)`; the currency is `MYR`.
+- Provider monthly summary: `period_start` is the first day of a month and
+  `period_end` is the first day of the following month; all four stored totals,
+  including `total_eligible_amount`, are non-negative.
+- Provider commission payment: `amount > 0`, status `CONFIRMED` requires both
+  `confirmed_by_account_id` and `wefix_confirmed_at`, and exactly one of
+  `invoice_id` or `monthly_summary_id` is non-null.
+- Booking source `QUOTATION` requires `quotation_selection_id`;
+  `INSTANT_BOOKING` requires it to be NULL. A non-null quotation selection is
+  unique.
+- Chat thread and complaint parent columns each require exactly one supported
+  parent ID.
+- Complaints require exactly one parent:
+  `(booking_id IS NOT NULL) <> (quotation_request_id IS NOT NULL)`.
+  A non-null `reported_rating_id` requires a booking parent, and the composite
+  FK to `ratings(id, booking_id)` proves it is the same booking.
+- `complaint_events.customer_visible` may be true only for `STATUS_CHANGE` or
+  `RESOLUTION`; all other event types are internal.
+- Evidence purpose fields must satisfy their row-local XOR/type rules; whether
+  their referenced records belong to the same booking is cross-table logic.
+
+The commission amount calculation is row-local because its snapshots are on
+the same row. The rate lookup/effective-period validation, source booking
+price, provider ownership and every aggregate remain cross-table checks.
+Every monetary amount has an explicit `currency_code` column constrained to
+`MYR`, including provider listed prices and statement/invoice lines. Trusted
+write routines also verify that each line currency matches its parent and
+source record; aggregation must reject any mismatch rather than convert or
+silently compare unlike currencies. A non-MYR currency is outside MVP scope
+and requires a separately approved schema change.
+
+### Foreign keys and delete actions
+
+All foreign-key relationships and the default `ON DELETE RESTRICT` behavior,
+including the single `address_snapshots.source_address_id ON DELETE SET NULL`
+exception, are specified in Section 5. No CASCADE behavior is authorized.
+The foreign key from a commission record to its rate row also
+matches `(commission_rate_id, rate_percentage_snapshot,
+rate_effective_from_snapshot)` to `(id, rate_percentage, effective_from)`.
+Use an address-owner composite foreign key for request/booking address
+ownership. Foreign keys do not by themselves validate the application-level
+participant rules described in Section 5.
+
+### EXCLUDE constraints
+
+- `commission_rates`: exclude overlap on
+  `tstzrange(effective_from, effective_to, '[)')` using GiST.
+- `provider_monthly_commissions`: exclude overlap for the same provider on
+  `(provider_profile_id WITH =, daterange(period_start, period_end, '[)') WITH
+  &&)`, using `btree_gist`. Canonical calendar-month boundaries and the unique
+  `(provider_profile_id, period_start)` key provide a second guard.
+
+### Triggers and transaction-level enforcement
+
+Use deferred constraint triggers or trusted transactional validation for:
+
+- Provider subtype/type matching; address snapshot ownership; booking/quote
+  source consistency; chat participants; rating participants; complaint
+  submitter/parent; evidence booking/purpose-owner consistency.
+- Matching commission provider to booking and monthly summary; selecting a
+  rate effective at `eligible_at`; matching immutable source amount and rate
+  snapshots; commission/statement/invoice item ownership and amount equality.
+- Statement, invoice and monthly-summary totals; payment allocation target,
+  provider match and full-outstanding-amount checks; preventing a liability
+  from being allocated or settled twice.
+- Immutable issued statement/invoice lines, approved rate changes, status
+  transitions and append-only status/audit records.
+
+### Atomicity, concurrency and failure handling
+
+- Run commission eligibility capture, summary aggregation, statement
+  issuance, invoice creation, payment confirmation, rate changes and their
+  audit-history inserts in single database transactions.
+- Use `READ COMMITTED` isolation for the settlement procedure with explicit
+  row locks and fresh validation queries after the locks are acquired. Do not
+  make a decision from a transaction-snapshot read taken before waiting on a
+  lock. A SERIALIZABLE implementation is also valid only if it retries
+  SQLSTATE `40001` by rerunning the whole transaction with the same
+  idempotency key; a serialization failure is not a successful settlement.
+- Resolve and lock a common provider-monthly-summary row first for both
+  settlement routes: for an invoice target, read its source statement to find
+  `monthly_summary_id`, then lock that summary `FOR UPDATE`; for a monthly
+  balance target, lock the supplied summary `FOR UPDATE`. Next, in this fixed
+  order, lock the invoice if any, payment row, statement row, then all affected
+  commission rows ordered by UUID `FOR UPDATE`. Re-read and validate payment
+  target, invoice/statement/summary links, provider, status and amounts after
+  acquiring locks. All writers that can assign commissions, change summary
+  totals, issue an invoice or confirm a payment must lock the same summary
+  row first. This common serialization point prevents invoice and
+  monthly-balance paths from racing on one liability. Commission dispute
+  changes and carry-forward must lock the same summary row(s) before changing
+  financial status or assignments.
+- `provider_commission_payments` uses unique partial indexes on
+  `(invoice_id) WHERE status = 'CONFIRMED'` and
+  `(monthly_summary_id) WHERE status = 'CONFIRMED'`. These are final
+  one-confirmed-payment-per-target guards, not substitutes for amount or
+  cross-target checks. The summary lock and post-lock invoice-existence check
+  prevent the same liability from being confirmed through another target.
+- The confirmation routine is the only permitted operation to set a payment
+  `CONFIRMED`. It verifies current state is `PENDING_CONFIRMATION`, exact
+  full outstanding amount and provider ownership, then performs a guarded
+  `UPDATE ... WHERE id = $payment_id AND status =
+  'PENDING_CONFIRMATION'`; exactly one row must change. It updates invoice,
+  statement, summary and included commission statuses/totals and inserts all
+  history/audit rows before commit. No client may update status or totals
+  directly.
+- When inserting a new eligible commission, lock its booking `FOR UPDATE`,
+  then lock the effective commission-rate row `FOR SHARE`; determine and
+  verify the rate against immutable `eligible_at` after locking. Resolve the
+  actual billing period using the approved MYT cutoff and whether the period
+  is still available for issuance; do not infer billing period solely from
+  the UTC calendar date. Create the provider's canonical month summary with
+  `INSERT ... ON CONFLICT (provider_profile_id, period_start) DO NOTHING`,
+  then select that row `FOR UPDATE` before assigning the commission;
+  concurrent creators therefore serialize on the same unique summary key. A
+  unique booking commission key and summary constraints guard retries.
+- Carry-forward locks both source and destination monthly-summary rows in a
+  deterministic order by `(provider_profile_id, period_start, id)`, then locks
+  the relevant statement/invoice/payment rows and commission rows in the
+  global order. After locking, re-read and verify the source assignment,
+  destination period availability, provider, `OUTSTANDING` financial status,
+  `ELIGIBLE` eligibility status, absence of an invoice item and absence of a
+  confirmed monthly-balance settlement. Reject if a statement line is
+  `INCLUDED`, the liability has been settled, either summary is `PAID`/`CLOSED`,
+  or the destination has been issued. Permit only
+  a non-collectible `EXCLUDED` historical statement line, a
+  `CANCELLED_DRAFT` line under a still-DRAFT parent, or no statement line to
+  remain at source. Recompute both summaries, append the assignment
+  audit event, and commit all changes atomically.
+- For a source summary without an invoice, do not carry forward while a
+  monthly-balance payment is `PENDING_CONFIRMATION`, `DISPUTED` or
+  `UNDER_INVESTIGATION`. Resolve the payment case without confirmation first;
+  a `RESOLVED` payment is not settlement and cannot later be confirmed.
+- The lock order above applies to all operations that touch these rows. On
+  deadlock (`40P01`), retry the entire idempotent transaction with bounded
+  retries; on constraint, authorization, amount or invariant failure, roll
+  back and return an explicit failure. Do not retry semantic conflicts as
+  success.
+- Settlement routine sequence:
+  1. Begin a `READ COMMITTED` transaction and authenticate/authorize the
+     caller. Reject a missing actor or unsupported payment state.
+  2. Resolve the monthly-summary ID from the payment's immutable target. For
+     an invoice target, read its invoice/statement link to determine the
+     summary; do not make a settlement decision from this preliminary read.
+  3. Lock the summary row `FOR UPDATE`, then lock its invoice if one exists,
+     the selected payment row, its statement, and included commission rows in
+     the global order above. Verify the payment target did not change.
+  4. Re-read all target and source rows after locking. Verify provider
+     equality, target authority, absence of any invoice for the monthly-
+     balance route, payment status `PENDING_CONFIRMATION`, exact full
+     outstanding amount, and all source commission statuses/ownership.
+  5. Perform guarded status updates. Require exactly one pending payment row
+     to transition to `CONFIRMED`; rely on the confirmed-target unique partial
+     index as a final guard. Update all affected totals and statuses from
+     authoritative locked rows, not request payload totals.
+  6. Insert payment/commission history and `audit_logs`; commit only after
+     every affected row and reconciliation equation passes. Any failed guard,
+     unique violation, deadlock or audit insert rolls back the whole
+     transaction. A successful retry returns the prior result only for the
+     same idempotency key and identical provider, target and amount.
+- Invoice creation, monthly summary assignment and statement issuance acquire
+  the same summary lock first and then lock dependent rows in the same order.
+  For operations that touch two summaries, acquire both in the deterministic
+  order above before dependent rows.
+  This ensures a concurrent monthly-balance confirmation cannot pass its
+  no-invoice check while invoice creation is committing.
+- Invoice creation must also reject a monthly summary or source statement
+  already settled by monthly-balance payment, and reject if any source
+  commission record is already `PAID`. Perform these checks after acquiring
+  the summary, invoice, statement and commission locks. No `ISSUED` invoice
+  may be created from a paid statement, and no new status or non-collectible
+  invoice type is introduced.
+- Recalculate monetary totals from their authoritative child rows while those
+  rows are locked. Never trust a client-supplied total or ownership ID.
+- If any validation, authorization, constraint, audit insert or write fails,
+  roll back every status, amount, allocation and history change in that
+  operation. Return an explicit failure; do not report success or leave a
+  partially applied settlement.
+- Retried operations may reuse an existing result only when the idempotency
+  key, provider, target and amount exactly match. A duplicate normalized
+  payment reference on a different target is rejected, not reallocated.
+- Cross-table/aggregate rules listed above are never represented as ordinary
+  PostgreSQL `CHECK` constraints.
 
 ## 9. Proposed ENUMs and Status Values
 
@@ -1997,7 +2699,8 @@ and must not rely solely on client validation.
 ### Files and Audit
 
 - `storage_file_category_enum`: `PROVIDER_IDENTITY`, `PROVIDER_BUSINESS`,
-  `PROVIDER_COMPETENCY`, `JOB_EVIDENCE`, `CHAT_IMAGE`, `COMPLAINT_EVIDENCE`.
+  `PROVIDER_COMPETENCY`, `JOB_EVIDENCE`, `CHAT_IMAGE`, `COMPLAINT_EVIDENCE`,
+  `QUOTATION_REQUEST_ATTACHMENT`.
 - `storage_access_level_enum`: `PUBLIC_APPROVED`, `PRIVATE`.
 - `audit_outcome_enum`: `SUCCESS`, `DENIED`, `FAILED`.
 
@@ -2033,191 +2736,257 @@ The preferred structure is:
 
 ## 10A. Commission Lifecycle and Monthly Settlement
 
-An eligible completed job creates one `commission_records` row for the booking.
-The unique `booking_id` constraint prevents duplicate commission generation.
-The record preserves the 2% rate snapshot and eligible amount used for
-calculation.
+An eligible job creates at most one `commission_records` row, only when it
+satisfies the approved completion and eligibility conditions. Customer payment
+to the provider is direct and does not create, confirm, settle or change a
+WeFix Home commission. The provider owes WeFix Home the monthly commission.
+No gateway, FPX, QR payment, wallet, escrow, payout or fixed provider
+subscription is represented.
 
-Monthly provider summaries aggregate the approved commission records assigned
-to one provider and calendar month. Statements group each provider summary into
-auditable line items. An invoice references exactly one statement and is created
-from immutable invoice lines. Provider commission payments may reference an
-invoice or monthly summary and are confirmed independently of job/payment status.
+The eligibility event is the transaction that changes the booking to
+`COMPLETED` after the latest `job_completions` submission is
+`CONFIRMED` or `ADMIN_CONFIRMED`. The database-generated UTC `eligible_at` is
+captured once with `clock_timestamp()` during that transition, is immutable, and
+selects the effective commission-rate row. A provider submission by itself,
+customer-provider direct-payment confirmation, no-show report or review
+publication does not establish commission eligibility. `eligible_at` is not
+supplied by the client and is never changed when a liability is carried
+forward.
 
-Outstanding balance is calculated from generated commission minus confirmed
-provider commission payments. It is also stored in
-`provider_monthly_commissions` as a denormalized operational summary, while
-statement/invoice history remains the audit source. Overdue status is derived
-from approved due dates and unresolved balances; no financial penalty is
-assumed.
+The commission is 2% for MVP. At eligibility, `eligible_amount` snapshots the
+final agreed job amount in MYR, excluding tips and separately recorded
+expenses not included in the agreed service price. The rate row effective at
+`eligible_at` is selected; its percentage and `effective_from` are snapshotted
+into the commission record. The amount is
+`ROUND(eligible_amount * rate_percentage_snapshot / 100, 2)` using PostgreSQL
+`NUMERIC`. These snapshots are immutable. Later rate changes do not recalculate
+existing records, and a new rate applies only when `eligible_at` is on or after
+its `effective_from`.
 
-Financial reconciliation requirements:
+The monthly billing cutoff is the last calendar day of each month at
+11:59:59 PM Malaysia Time (MYT, UTC+8), inclusive. For exact timestamp
+comparison, convert the database-generated UTC `eligible_at` to
+`Asia/Kuala_Lumpur` and use the next month's 00:00:00 as the exclusive
+boundary; this includes all sub-second instants in the final second.
+`eligible_at` remains the original immutable eligibility timestamp and selects
+the commission rate; `monthly_summary_id` identifies the actual billing
+period. A summary period therefore need not contain the `eligible_at`
+timestamp. Liabilities becoming eligible after cutoff are assigned to the
+next monthly cycle. A liability discovered after issuance may be carried
+forward only if it has not appeared in an issued invoice and has no confirmed
+monthly-balance settlement. Preserve the original eligibility date, rate and
+amount snapshots; audit the old and new billing-period assignments. Never
+edit an issued statement or invoice. If the nominal next billing period has
+already been issued, hold the liability rather than inventing another
+period-assignment rule.
 
-- `provider_monthly_commissions.total_eligible_amount` must equal the sum of
-  eligible booking amounts represented by commission records assigned to that
-  provider and period.
-- `provider_monthly_commissions.total_commission_amount` must equal the sum of
-  assigned commission record amounts.
-- `provider_monthly_commissions.total_eligible_amount` must equal the sum of
-  `eligible_amount` values on the same assigned commission records.
-- `commission_statements.total_commission_amount` must equal the sum of
-  commission statement item amounts.
-- `commission_invoices.total_amount` must equal the sum of commission invoice
-  item amounts.
-- Only provider payments with status `CONFIRMED` reduce paid/outstanding totals.
-  `PENDING_CONFIRMATION`, `DISPUTED`, `UNDER_INVESTIGATION`, and `RESOLVED`
-  without confirmed status do not reduce the outstanding balance unless an
-  explicit approved resolution policy says otherwise.
-- For an invoice-target payment, add confirmed amount once to the invoice
-  paid/outstanding reconciliation and to the linked monthly summary
-  `paid_amount/outstanding_amount`.
-- Do not add the same confirmed payment again from a monthly-summary target
-  when an invoice exists; invoice allocation is authoritative.
-- A monthly-balance target is supported only when no invoice exists for that
-  monthly summary. Confirmed payments allocated there reduce only the monthly
-  summary balance.
-- Denormalized totals must be recalculated or adjusted transactionally with the
-  source line/commission/payment record. Audit history must remain in
-  `commission_status_history`, `audit_logs`, and the relevant direct-payment,
-  provider-payment and line creation records.
-- Full-payment reconciliation must be implemented transactionally:
-  1. Lock the payment and its allocation target.
-  2. Verify provider ownership and that no conflicting allocation exists.
-  3. Verify no other confirmed or pending duplicate allocation represents the
-     same payment/reference.
-  4. Confirm the payment only when the authorized staff actor and timestamp
-     conditions are satisfied.
-  5. Update the relevant invoice or monthly summary and all included eligible
-     commission records consistently.
-  6. Append status, payment and audit history within the same transaction.
+### Eligibility cases
 
-Commission eligibility is unresolved for cancellations, disputes, incomplete
-jobs and rectification. Until Founder approval:
+- Completed: eligibility is established only by the event above: booking
+  status becomes `COMPLETED` and its latest completion submission is
+  `CONFIRMED` or `ADMIN_CONFIRMED`. Capture `eligible_at` once in UTC and
+  select the effective rate using that timestamp. A submission alone is not
+  sufficient.
+- Cancelled: commission treatment, including cancellation after work or
+  completion, is not decided here; no automatic outcome is inferred.
+- No-show: eligibility treatment remains unresolved; no automatic commission
+  is generated by a no-show report.
+- Incomplete: no collectible commission is created before the approved
+  completion and eligibility conditions are satisfied.
+- Rectification: whether the original job remains eligible, is held, or changes
+  eligibility after rectification requires the approved eligibility policy.
+- Disputed job: whether a job/completion dispute affects eligibility is
+  unresolved. A direct-payment dispute does not itself change commission
+  eligibility.
 
-- Cancellation or no-show must not automatically generate commission.
-- Incomplete jobs must not generate commission.
-- Rectification/dispute cases must remain under review.
-- Customer direct payment confirmation must not independently create a
-  commission or change commission status.
-- Reversal, deduction or waiver of an existing commission requires an
-  explicit approved policy and a commission status history reason.
+These distinctions do not create new commission statuses. Until the unresolved
+eligibility cases are approved, no collectible record is generated for a case
+whose eligibility is not established.
 
-### Commission and payment status transitions
+Store `eligible_at` as UTC `TIMESTAMPTZ`. For billing-period assignment, convert
+that instant to `Asia/Kuala_Lumpur` and compare against the calendar-month
+cutoff at 11:59:59 PM MYT on the last day; eligibility after the cutoff is
+assigned to the following calendar-month billing period. The source timestamp
+does not move when the billing period is carried forward.
 
-The status records are independent:
+### Reconciliation equations and currency
 
-- Assignment to a monthly summary does not change the commission record's
-  underlying status. It remains eligible and outstanding until the billing
-  workflow changes it.
-- Inclusion in an issued statement changes the commission record from
-  `OUTSTANDING` to `STATEMENTED` and appends `commission_status_history`.
-- Inclusion in an issued statement changes commission_records to `STATEMENTED`.
-  This is the consistent definition: `commission_records.status = STATEMENTED`
-  is set when the commission statement is issued, not earlier at draft and not
-  later at invoice creation.
-- The commission statement status is `ISSUED` when the statement is issued.
-- The commission invoice status is `ISSUED` when it is created/issued from
-  that statement. It is not necessary to change commission_records again.
-- A provider payment in `PENDING_CONFIRMATION` leaves commission and invoice
-  status unchanged and reduces no outstanding balance.
-- `DISPUTED` or `UNDER_INVESTIGATION` on a provider payment leaves
-  commission/invoice status unchanged unless an approved dispute policy is
-  introduced. It does not reduce the outstanding balance.
-- `CONFIRMED` provider payment changes each included commission record to `PAID`.
-  Partial payments are not supported, so there is no partial commission
-  status in the MVP.
-- A confirmed invoice/summary payment updates the monthly summary and invoice
-  reconciliation totals once, and appends the provider payment status/history
-  and audit records.
-- For a full confirmed payment against an invoice, the affected commission
-  records in that invoice must become `PAID` because the current approved
-  model does not support partial commission payments.
-- For a full confirmed payment against a monthly summary with no invoice,
-  every eligible commission record assigned to that summary must become `PAID`.
-- A payment must not mark any commission record outside the selected invoice
-  or monthly summary as paid.
-- A `PENDING_CONFIRMATION` payment must not change any commission record status
-  or paid/outstanding reconciliation totals.
-- `RESOLVED` provider payment status does not itself confirm payment. It may
-  preserve, dispute or confirm a resolution only through an explicit prior
-  confirmed state or approved outcome; it must not reduce a balance unless
-  status is confirmed.
-- Dispute, investigation or resolution must not be inferred from customer
-  direct-payment status or booking status. They are independent.
+For each provider and calendar-month summary, all amounts are MYR and use
+two-decimal `NUMERIC` values:
 
-### Cross-entity full-payment reconciliation matrix
+- `total_eligible_amount = SUM(commission_records.eligible_amount)` for the
+  eligible records assigned to that provider and actual billing period,
+  regardless of their original eligibility month.
+- `total_commission_amount = SUM(commission_records.commission_amount)` for
+  those same assigned records.
+- `paid_amount = SUM(confirmed provider payment allocations counted exactly
+  once)`. An invoice-target payment is counted through the source invoice and
+  its statement/summary; a monthly-balance payment is counted only if no
+  invoice exists for that summary.
+- `outstanding_amount = total_commission_amount - paid_amount`, and the
+  result must be non-negative.
+- Statement total equals its included statement-line amounts; invoice total
+  equals its invoice-line amounts. An invoice line copies its source issued
+  statement-line amount; none of these totals may be client supplied.
+- A controlled carry-forward removes the liability from the source summary
+  and assigns the same immutable commission record to the destination summary
+  in one transaction. Recompute both summaries from their assigned records
+  and append audit history. The move is not payment and leaves the commission
+  `OUTSTANDING`; a summary may become `PAID` only if all liabilities remaining
+  assigned to it have independently been fully settled by confirmed payments.
 
-All reconciliation changes in one of the following scenarios must occur in a
-single database transaction. No client-only status change is sufficient.
+Exactly one current settlement path exists per collectible commission:
+commission not present in any invoice may use monthly-balance allocation only
+when no invoice exists for its assigned summary; once an invoice item is
+created, that invoice is the sole authoritative path regardless of invoice or
+payment dispute status. No payment may allocate the same liability through
+both targets. A commission with no monthly summary assignment is recorded and
+auditable but is not yet collectible through either settlement route. An
+invoice cancellation, if ever separately approved, cannot create a second
+path; the current schema has no replacement linkage and therefore rejects
+cancellation rather than creating an uncollectible or duplicate liability.
 
-| Allocation | Payment confirmation requirement | Invoice | Statement | Monthly summary | Commission records |
+Only full, confirmed payments reduce the balance. A confirmed invoice payment
+updates that invoice and its monthly summary once. A monthly-balance payment
+updates only its summary and assigned records, and is permitted only when no
+invoice exists. A cancelled invoice remains historical and does not unlock
+monthly-balance reallocation; replacement/cancellation policy remains subject
+to approval. Partial or split provider commission payments are not supported.
+
+If a dispute is raised after full confirmed settlement, the safe blocked
+handling is to retain the commission as `PAID`, retain the payment as
+`CONFIRMED`, preserve all settled totals and issued records, and append an
+`audit_logs` event against the commission record recording the report, actor,
+reason and time. Do not reopen, reverse, adjust, waive, refund or collect the
+liability again. The event is a report for Founder review, not a financial
+status transition or settlement path. The exact post-settlement dispute and
+correction policy remains a Founder decision; until approved, no correction
+operation is permitted.
+
+### Financial status transitions and history
+
+Transitions are independent of booking and customer/provider direct-payment
+statuses. Only the trusted backend may execute them, after checking the
+initiating actor's explicit permission. Role titles alone do not confer
+commission-management or payment-confirmation permission.
+
+| Entity/status | Valid ordinary transition | Initiator and enforcement |
+|---|---|---|
+| Commission `OUTSTANDING` | `STATEMENTED` when its included statement is issued; `DISPUTED` while the liability has not been fully settled and its dispute is unresolved | Authorized issuance or dispute operation; lock and revalidate the source and summary |
+| Commission `STATEMENTED` | `PAID` only after full confirmed settlement of its authoritative invoice, or of its summary when no invoice exists | Authorized payment-confirmation operation in the same transaction |
+| Commission `OUTSTANDING` | `PAID` only after full confirmed monthly-balance settlement when no invoice exists for the summary | Authorized payment-confirmation operation; lock and reconcile all assigned eligible records |
+| Commission `STATEMENTED` | `DISPUTED` when a dispute is opened after statement issuance, whether or not its invoice has yet been issued | Authorized dispute operation; preserve issued statement/invoice links and amounts; block invoice issuance or payment confirmation until resolution |
+| Commission `DISPUTED` | `OUTSTANDING` after resolution as eligible when not included in an issued statement; `STATEMENTED` after resolution when included in an issued statement | Authorized review operation with reason and append-only history; never alter snapshots, billing period or invoice ownership |
+| Commission `OVERDUE` | Only under an approved due-date/overdue rule | No such due-date threshold is approved; do not set until that rule exists |
+| Commission `ADJUSTED` | No ordinary transition or amount change | No financial adjustment process is approved; hold and escalate for explicit policy |
+| Commission `PAID` | No ordinary transition; a post-settlement dispute is audit-only and leaves the confirmed settlement unchanged | Preserve PAID/CONFIRMED and settled totals; block reversal, adjustment, waiver, refund, reopening or additional collection pending a Founder-approved policy |
+| Statement `DRAFT` | `ISSUED` after successful issuance validation; otherwise remains `DRAFT` | Staff with explicit commission-issuance permission; line and source records locked |
+| Statement `ISSUED` | `OVERDUE` only under an approved due rule; `PAID` only on full confirmed authoritative settlement | Trusted due process or authorized payment-confirmation transaction |
+| Statement `PAID` | `CLOSED` only after full settlement | Authorized backend operation; closure preserves the settled record and audit history |
+| Statement `CLOSED` | No ordinary transition; immutable | No payment allocation or liability change; any future Founder-approved exception must keep outstanding liability recorded, traceable and recoverable |
+| Monthly summary `OPEN` | `INVOICED` when its statement/invoice is issued; `PAID` only by full confirmed balance settlement with no invoice; `OVERDUE` only under approved due rule | Trusted issuance/payment/due operation, transactionally enforced |
+| Monthly summary `INVOICED` | `PAID` only after full confirmed invoice settlement and when no other assigned liability remains outstanding; `OVERDUE` only under approved due rule | Trusted payment/due operation |
+| Monthly summary `PAID` | `CLOSED` only after full settlement | Authorized backend operation; closure preserves the record and history |
+| Monthly summary `CLOSED` | No ordinary transition; immutable | No payment allocation or liability change; any future Founder-approved exception must keep outstanding liability recorded, traceable and recoverable |
+| Invoice `ISSUED` or `OVERDUE` | `PAID` only on full confirmed invoice settlement; `CANCELLED` only under a separately approved cancellation process | Authorized payment confirmation or separately approved cancellation operation |
+| Provider payment `PENDING_CONFIRMATION` | `CONFIRMED` after evidence and full outstanding amount are verified and no invoice commission is disputed; or `DISPUTED`/`UNDER_INVESTIGATION` for review | Provider may submit its own pending payment; only staff with explicit payment-confirmation permission can confirm; authorized review staff can open a dispute/investigation |
+| Provider payment `DISPUTED` or `UNDER_INVESTIGATION` | `RESOLVED` records case resolution only and does not confirm or settle payment | Assigned, authorized review staff with reason and audit record |
+| Provider payment `CONFIRMED` or `RESOLVED` | No ordinary transition back to a pending/confirmed state | Any confirmation reversal or resolution-to-confirmation outcome lacks an approved policy; do not alter settlement totals or status until approved |
+
+`OVERDUE`, `DISPUTED` and `ADJUSTED` values already present in the enums do
+not authorize a transition by themselves. Dispute entry/resolution uses the
+guarded transitions above and must be audited; it never changes the financial
+snapshot or an issued invoice. Do not set an overdue status until the due date
+and overdue threshold are approved.
+
+Commission-record status changes append to `commission_status_history`. There
+is no dedicated statement, monthly-summary or provider-payment history table;
+their transitions must append immutable `audit_logs` entries in the same
+transaction with entity type/id, prior and new status, actor, reason,
+timestamp and correlation ID. Rate approval/change audit entries use the same
+append-only audit record. History inserts and state changes roll back together.
+No history or financial record may be updated/deleted through ordinary
+operations. A transition into or out of commission `DISPUTED` requires a
+non-empty reason in `commission_status_history` and a matching audit event in
+the same transaction. The case-record relationship is unresolved (Section 25);
+do not fabricate a case identifier or silently omit the dispute rationale.
+
+`CANCELLED_DRAFT` is a statement-line status only. It does not cancel or waive
+commission liability, does not change the parent statement status, and leaves
+the parent `DRAFT` unless a separately approved process applies. It is not a
+value in `commission_statement_status_enum`.
+
+### Full-payment reconciliation matrix
+
+Every row change in this matrix is one atomic database transaction. Pending,
+disputed or under-investigation payments never qualify as settlement.
+
+| Allocation | Required confirmation | Invoice | Statement | Monthly summary | Commission records |
 |---|---|---|---|---|---|
-| Invoice | Amount equals full outstanding invoice; invoice is ISSUED or OVERDUE and unpaid | Change ISSUED/OVERDUE to PAID | Change ISSUED/OVERDUE to PAID | Change INVOICED to PAID and update confirmed paid/outstanding once | Only invoice item records become PAID |
-| Monthly summary with no invoice | Amount equals full monthly outstanding balance; no issued invoice exists | No invoice row is changed | Linked statement, if present, becomes PAID | Change OPEN/OVERDUE to PAID and update paid/outstanding once | Only eligible records assigned to that summary become PAID |
-| PENDING_CONFIRMATION | No confirmation | No change | No change | No change | No change |
-| DISPUTED or UNDER_INVESTIGATION | No confirmation | No change | No change | No change | No change |
+| Invoice target | Full confirmed amount equals the full invoice outstanding amount; invoice is `ISSUED` or `OVERDUE` and unpaid | `PAID` | `PAID` if issued/overdue | `PAID` only if no other assigned liability remains outstanding; otherwise remains `INVOICED`/`OVERDUE` | Only source invoice items become `PAID` |
+| Monthly balance, no invoice exists | Full confirmed amount equals the full positive summary balance | No invoice exists or changes | Linked issued/overdue statement becomes `PAID`; a linked `DRAFT` remains `DRAFT` | `PAID`; update paid/outstanding once | Only eligible records assigned to that summary become `PAID` |
+| `PENDING_CONFIRMATION` | Not confirmed | No change | No change | No change | No change |
+| `DISPUTED` or `UNDER_INVESTIGATION` | Not confirmed | No change | No change | No change | No change |
+| `RESOLVED` without `CONFIRMED` | Resolution is not payment confirmation | No change | No change | No change | No change |
+| Commission liability `DISPUTED` | Block invoice issuance and payment confirmation until authorized resolution | Any issued invoice/statement remains unchanged | Existing statement remains unchanged | No settlement/status reduction | Preserve commission amount, rate snapshot, billing period and invoice link; resume collection through the same invoice after resolution |
+| Post-settlement dispute report | Report only; no settlement reversal or new collection is authorized | No change | No change (retain PAID or previously CLOSED) | No change (retain PAID or previously CLOSED) | Commission and payment remain PAID/CONFIRMED; append audit event and block correction pending Founder decision |
+| Administrative closure | Ordinary operation permits only fully settled records to close | No change | No change; unpaid statements cannot close | No change; unpaid summaries cannot close | Never erase, waive or remove liability; CLOSED is not PAID |
 
-For monthly-balance settlement with a linked DRAFT statement:
+`PAID` means full confirmed settlement through the linked invoice, or full
+confirmed monthly-balance settlement only when no invoice exists for that
+monthly summary. Pending, disputed and under-investigation payments do not
+qualify. The same liability must never be settled twice. Invoice allocation
+remains authoritative whenever an invoice exists. A DRAFT statement is never
+marked `PAID` by monthly-balance settlement.
 
-- No invoice is created.
-- The DRAFT statement must remain DRAFT or follow a documented draft
-  cancellation/closure process approved separately.
-- The DRAFT statement must never become PAID.
-- The monthly summary and eligible assigned commission records may settle
-  only through the confirmed monthly-balance transaction.
+Under ordinary operations, only fully settled statements and monthly summaries
+may transition to `CLOSED`; unpaid records must not be administratively
+closed. `CLOSED` never silently waives, erases or removes liability and is not
+`PAID`. No future exception is active. If a future Founder-approved exception
+permits closure with an outstanding amount, that liability must remain
+explicitly recorded, traceable and recoverable; no amount, status or history
+may be silently removed or adjusted.
 
-Atomicity and concurrency requirements:
+### Atomic settlement, concurrency and duplicate references
 
-- Statement issuance and monthly-balance settlement must lock the affected
-  monthly summary, commission records and draft/issued statement rows.
-- Settlement and issuance must run in one transaction, and duplicate payment
-  confirmation must be prevented by idempotency-key and allocation/reference
-  uniqueness controls.
-- Statement issuance must lock each source commission record and reject stale
-  or already-paid items before changing any status or appending billing lines.
-- Concurrent settlement must win only once; a second transaction must observe
-  the settled status and fail or return the existing reconciliation result.
-- A paid commission record must never be billed again in a later statement,
-  invoice or summary allocation.
-
-For invoice settlement, the confirmed payment must also update the linked
-monthly summary once. The monthly summary must not be updated again through a
-separate monthly-balance allocation. For monthly-balance settlement, no invoice
-may exist at confirmation. Reconciliation must lock allocation rows and prevent
-concurrent duplicate confirmation. Unrelated records must not change.
-
-Commission record source validation:
-
-- Invoice settlement may change only commission records that appear in the
-  invoice item list and whose source statement item belongs to the invoice's
-  source commission statement.
-- The provider owner of every affected commission record must match the
-  provider in the invoice and monthly summary.
-- A record with `DISPUTED`, `ADJUSTED`, or any unresolved/non-standard status
-  must not be silently overwritten. Only an explicit approved adjustment
-  policy may change such a record.
-- Monthly-balance settlement may change only eligible commission records
-  assigned to the selected monthly summary and matching its provider and period.
-- PENDING_CONFIRMATION, DISPUTED and UNDER_INVESTIGATION payments must not
-  trigger reconciliation or change any commission/status/balance row.
-
-Allowed source statuses:
-
-- Statement issuance:
-  - Only `OUTSTANDING` commission records may be included.
-  - A record that is already `STATEMENTED`, `PAID`, `DISPUTED`, `ADJUSTED`,
-    reversed or otherwise ineligible must be rejected or excluded through an
-    audited draft cleanup path.
-- Invoice settlement:
-  - Only `STATEMENTED` records in the selected invoice and source statement
-    may become `PAID`.
-  - A disputed, adjusted, reversed or otherwise non-payable record must cause
-    safe transaction failure or a documented non-billing exception.
-- Monthly-balance settlement:
-  - Only eligible `OUTSTANDING` or `STATEMENTED` records assigned to the
-    selected monthly summary may become `PAID`.
-  - `PAID`, `DISPUTED`, `ADJUSTED`, reversed or otherwise ineligible records
-    must not be changed.
+- Eligibility capture, summary aggregation, statement/invoice issuance, rate
+  changes and provider payment confirmation update their source rows, totals,
+  statuses and audit/history records in a single transaction.
+- When approved completion conditions are met, the booking's transition to
+  `COMPLETED`, latest completion confirmation, database-generated immutable
+  `eligible_at`, selected rate/amount snapshot, commission record, monthly
+  summary assignment and audit event commit atomically. If rate selection or
+  liability capture fails, roll back the completion transition and return an
+  explicit failure; never report completion while silently omitting an
+  eligible commission.
+- Lock the booking and effective rate for commission creation; lock statement
+  and commission rows for issuance; lock the summary, invoice if present,
+  payment and assigned commission rows for settlement. Constraints remain the
+  concurrency-safe final guard.
+- A provider payment reference is normalized by trimming and removing all
+  whitespace, then converting to uppercase:
+  `upper(regexp_replace(btrim(payment_reference), '[[:space:]]+', '', 'g'))`.
+  Punctuation is preserved. The unique scope is the provider across both
+  invoice and monthly-summary targets and every payment status. The unique
+  expression index rejects concurrent duplicate inserts even when targets
+  differ. Null or normalized-empty references are not treated as evidence of
+  payment uniqueness; idempotency keys and explicit review remain necessary.
+- Do not rely on a pre-insert lookup or a provider-row lock for reference
+  uniqueness. The unique index is authoritative; on conflict, reject the
+  duplicate and roll back the attempted payment/status/total/history changes.
+- Confirm only when the payment is for the exact full outstanding amount, the
+  target belongs to that provider, invoice allocation is authoritative if an
+  invoice exists, and the staff actor is authorized. No partial payment is
+  confirmed.
+- If any validation, authorization, constraint, reference check or audit
+  insert fails, roll back the whole operation and report the failure
+  explicitly. A concurrent loser may return an existing result only when the
+  idempotency key and target/amount exactly match; it must not report a
+  duplicate-target payment as successful.
+- Statement issuance locks each source record and rejects stale, paid,
+  disputed, adjusted, reversed or otherwise ineligible items. A paid
+  commission must never be billed again. DRAFT line exclusion or
+  `CANCELLED_DRAFT` leaves the parent DRAFT and is append-audited.
 
 ## 11. Provider Verification Data Structure
 
@@ -2282,8 +3051,19 @@ Admin access is permission-controlled and audit logged.
 
 Complaints preserve submitter, linked booking/request, category, description,
 severity, status, assignments, evidence, investigation events and resolution.
-Sensitive case access is role and case-based. Refund arrangements are recorded
-only as direct-party resolution records; the platform does not transfer funds.
+Exactly one booking or quotation-request parent is required. The submitter
+must be a participant in that parent; a reported rating must belong to the
+same booking. No other complaint parent type is supported. Internal notes and
+private evidence are restricted to authorized, actively assigned staff;
+customer-facing updates are separate `complaint_events` explicitly marked
+`customer_visible` and contain no internal note or storage metadata. When an
+internal note and customer update are both needed, write separate event rows:
+the internal note is a non-visible `NOTE`, and only the customer-safe
+`STATUS_CHANGE` or `RESOLUTION` update may be marked visible. Never mix private
+investigation text into a customer-visible event.
+Assignment and event history is append-only and audited. Refund arrangements
+are recorded only as direct-party resolution records; the platform does not
+transfer funds.
 
 ## 18. Notification and Notification Outbox Structure
 
@@ -2307,33 +3087,543 @@ to assign, change or revoke staff roles. Staff cannot grant permissions to
 themselves. RLS and backend checks must derive role and ownership from
 authenticated server state, not trusted client fields.
 
+Permission codes are stable identifiers stored in the existing `permissions`
+and `role_permissions` tables. The proposed code families are:
+
+| Permission code | Purpose and maximum scope |
+|---|---|
+| `staff.roles.manage` | Assign/change/revoke staff roles and permission mappings; Super Admin only. |
+| `staff.assignment.manage` | Assign/reassign/release support, verification, operations and complaint work items; Super Admin or Admin with this exact permission. |
+| `support.account.read`, `support.account.note` | Minimum support fields for the assigned account; Customer Support Officer, Super Admin, or explicitly permissioned Admin. |
+| `verification.application.read`, `verification.application.decide` | Assigned verification application and required private documents; Verification Officer, Super Admin, or explicitly permissioned Admin. |
+| `operations.booking.read`, `operations.booking.update`, `operations.catalogue.manage` | Assigned bookings/requests and operational catalogue/area actions; Operations Officer, Super Admin, or explicitly permissioned Admin. |
+| `complaint.case.read`, `complaint.customer_update.write` | Assigned-case status and customer-facing updates only; Customer Support Officer, Complaint Officer, Super Admin, or explicitly permissioned Admin. |
+| `complaint.internal_note.read`, `complaint.internal_note.write`, `complaint.evidence.read` | Internal investigation and evidence for actively assigned cases; Complaint Officer or Super Admin; Admin only with explicit permission and assignment. |
+| `review.moderate` | Publish/hide reviews for assigned moderation cases; Complaint Officer, Super Admin, or explicitly permissioned Admin. |
+| `commission.read`, `commission.issue`, `commission.payment.confirm`, `commission.rate.propose` | Commission records and billing/payment operations; Super Admin only by default. Rate approval remains exclusively Founder-gated. |
+| `super_admin.read` | Read operational records within the Super Admin operational mandate; does not grant writes, defeat column grants, bypass lifecycle rules, or confer Founder approval. |
+| `audit.read` | Read-only audit access within the granted operational scope; Super Admin or explicitly permissioned Admin. |
+
+The proposed role mapping is fail-closed and subject to Founder approval:
+
+| Role | Permission mapping and resource scope |
+|---|---|
+| Super Admin | `super_admin.read` and all operational permission families, including `staff.roles.manage`, `staff.assignment.manage` and financial operations; access is audited. Does not acquire Founder approval authority from this role. |
+| Admin | No permission from role name alone. Super Admin may grant named non-financial permission codes, including `staff.assignment.manage`; each action remains record/assignment-scoped. No default financial, internal-note, role-management or Founder-approval permission. |
+| Customer Support Officer | `support.account.read`, `support.account.note`, `complaint.case.read`, `complaint.customer_update.write`; only assigned accounts/cases and no internal notes or private evidence by default. |
+| Verification Officer | `verification.application.read`, `verification.application.decide`; only assigned applications and linked verification documents. |
+| Complaint Officer | `complaint.case.read`, `complaint.internal_note.read`, `complaint.internal_note.write`, `complaint.evidence.read`, `review.moderate`; only actively assigned complaint/moderation cases. |
+| Operations Officer | `operations.booking.read`, `operations.booking.update`; only assigned bookings/requests. Catalogue/area changes require the separately granted `operations.catalogue.manage` code. |
+
+Until Founder approval, none of these role-permission grants is seeded or
+activated. Assignment authorization also requires a current active role and
+the exact permission code; knowing a case or parent ID never grants access.
+The map does not add staff roles or application tables.
+
 ## 21. Storage Metadata for Uploaded Documents and Images
 
 `storage_files` records the Supabase bucket, object path, owner, category,
-MIME type, size, access level and preservation hold. The backend authorizes
-the upload, the application uploads directly, and the backend then records
-verified metadata. Private verification and evidence files require signed access
-and restricted policies.
+MIME type, size, access level and preservation hold. PostgreSQL RLS on this
+metadata table does not protect the corresponding `storage.objects` row or
+object bytes. Configure Supabase Storage independently as follows:
 
-## 22. Data Ownership and Conceptual RLS
+The following are proposed MVP technical defaults, not separately
+Founder-approved product decisions. Enforce the global 20 MiB cap in the
+private bucket and the smaller category caps in upload authorization and
+server finalization:
 
-Conceptual access boundaries:
+| Category | Allowed detected MIME types | Maximum object size |
+|---|---|---:|
+| `PROVIDER_IDENTITY`, `PROVIDER_BUSINESS`, `PROVIDER_COMPETENCY` | `image/jpeg`, `image/png`, `application/pdf` | 10 MiB each |
+| `JOB_EVIDENCE`, `QUOTATION_REQUEST_ATTACHMENT`, `COMPLAINT_EVIDENCE` | `image/jpeg`, `image/png`, `image/webp`, `application/pdf` | 20 MiB each |
+| `CHAT_IMAGE` | `image/jpeg`, `image/png`, `image/webp` | 10 MiB each |
 
-- Customers: own profile, addresses, own quotation requests, own bookings,
-  own party-visible chat and own complaints/ratings.
-- Providers: own provider profile, verification submissions, services,
-  coverage, availability and associated eligible requests/bookings.
-- Super Admin: platform-wide approved operational access.
-- Admin: role-controlled operational access.
-- Customer Support: permitted customer/account access.
-- Verification Officer: assigned verification records.
-- Complaint Officer: assigned complaint and permitted evidence access.
-- Operations Officer: operational booking and area records.
+Reject SVG, HTML, XML, archives, macro-enabled office documents,
+executables, scripts and other active content. Do not trust filename
+extensions or the client-supplied `Content-Type`; inspect file signatures
+and actual bytes and record the server-detected MIME type and actual size.
+Malware scanning is required before finalization for every category. If the
+scanner is unavailable, times out or returns an error, leave the object
+private in staging, do not insert final `storage_files`/typed-link metadata,
+and issue no download URL. Record the attempt/result in append-only audit
+history where the caller is authenticated; no new scan-status enum or table is
+required.
 
-RLS must fail closed and must not trust `account_id`, `provider_profile_id`,
-`booking_id`, `role`, or `owner_account_id` supplied solely by a client.
-The backend must enforce the same authorization rules. Supabase service-role
-credentials are server-only and must not reach a client.
+- Create a private `wefix-private` bucket with public access disabled. All
+  current identity, verification, booking, chat and complaint file categories
+  remain private. A category does not become public merely because the
+  `PUBLIC_APPROVED` enum value exists.
+- Authenticated clients may only INSERT to a staging path
+  `staging/<auth.uid()>/<random-uuid>` in `wefix-private`. The Storage INSERT
+  policy requires the bucket ID, first path component `staging`, second
+  component equal to the authenticated user's UUID, and a UUID-only object
+  name. Clients receive no SELECT, UPDATE, UPSERT or DELETE grant on the
+  private bucket. Staging is not downloadable by the uploader.
+- The private-bucket upload policy is limited to this predicate; there is no
+  authenticated SELECT/UPDATE/DELETE policy for `wefix-private`:
+
+  ```sql
+  CREATE POLICY private_stage_insert
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'wefix-private'
+    AND (storage.foldername(name))[1] = 'staging'
+    AND (storage.foldername(name))[2] = (SELECT auth.uid())::text
+    AND array_length(storage.foldername(name), 1) = 2
+    AND storage.filename(name) ~ '^[0-9a-fA-F-]{36}$'
+  );
+  ```
+
+- The server finalization endpoint authenticates the caller, validates the
+  booking/request/application/complaint parent and the user's right to attach
+  the file, and verifies that the source object is in bucket `wefix-private`
+  at exactly `staging/<auth.uid()>/<valid-uuid>`, where the path UID equals
+  the authenticated caller. It must reject any caller-supplied source path
+  whose bucket, staging prefix, owner UID or UUID filename fails this check;
+  knowing another object path is not authorization. The endpoint checks
+  category-specific MIME allowlists and configured size limits, verifies the
+  uploaded object and malware scan, and moves it to a server-generated final
+  path `<entity-type>/<parent-uuid>/<random-uuid>`. It derives the final path,
+  owner, category and access level from validated server-side parent and
+  policy data, never from client fields. It then writes the `storage_files`
+  row and typed link row only after content validation and malware scanning
+  pass. Provider identity/business/competency files must belong to the
+  uploader's own verification application; quotation request attachments
+  must belong to the uploader's request; job evidence must belong to the
+  linked booking; chat images must belong to a thread the uploader
+  participates in; complaint evidence must belong to a complaint the uploader
+  may access. The client cannot choose a final path, owner, access
+  level or category. The storage move and PostgreSQL
+  commit are not one distributed transaction: make finalization idempotent,
+  commit metadata only after the final object is confirmed, and record/clean
+  orphan staging/final objects through an auditable retry worker. Never report
+  success when one half failed.
+- The finalization test suite must attempt to finalize another authenticated
+  user's valid staging path and a path in any non-staging prefix; both
+  attempts must fail before move or metadata insertion.
+- No authenticated client has direct SELECT on private `storage.objects`.
+  Downloads go through an authorization endpoint that rechecks current
+  ownership or staff assignment against the typed parent, verifies no
+  preservation hold/deletion restriction, and issues a short-lived signed
+  URL expiring within five minutes. A signed URL is a bearer credential until
+  expiry; do not log or persist it.
+- If an explicitly approved public asset is introduced later, it uses a
+  separate public bucket and a server-only insert path after approval. No
+  current sensitive category may use that bucket. Public-object RLS and
+  metadata classification must agree; setting `access_level` alone never
+  publishes an object.
+- Deny client UPDATE/DELETE in Storage. A trusted retention worker may remove
+  an object only after checking `preservation_hold = false`, the approved
+  retention rule and successful audit logging. Service-role credentials stay
+  server-only and are not exposed as a generic upload/download proxy.
+
+`owner_entity_type`/`owner_entity_id` are polymorphic and cannot receive an
+ordinary foreign key. Before upload metadata is committed, a trusted
+transaction validates the typed parent, owner, access purpose and any matching
+typed link row. Object access must independently apply the same parent scope;
+knowing an object path or UUID is not authorization.
+
+## 22. Row-Level Security Policy Matrix
+
+RLS is default-deny for all tables and all operations. The matrix lists the
+only permitted principal/scope for each operation; principals not named in a
+cell are denied. `C` = customer, `P` = provider, `SA` = Super Admin, `A` =
+Admin with the named permission, `CS` = Customer Support Officer, `VO` =
+Verification Officer, `CO` = Complaint Officer, `OO` = Operations Officer,
+`BE` = a trusted backend function/worker. “Own” means ownership derived from
+the authenticated account and verified parent rows, never from client-supplied
+IDs. Staff access is limited to the assigned record/case or the exact
+permission's operational scope. Super Admin access is audited; it does not
+permit mutation/deletion of append-only history or bypass financial lifecycle
+rules.
+The `INSERT` and `UPDATE` cells describe the authorized business operation
+only, not direct SQL privileges: client writes are exclusively through the
+operation-specific routines specified below. `DELETE = None` means no
+ordinary hard-delete path; controlled retention deletion is server-only and
+must satisfy approved retention and hold checks.
+
+| Table | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|
+| `accounts` | C/P own permitted fields; SA; CS assigned support fields | BE after Auth identity verification | C/P own non-privileged fields; SA; CS assigned support fields | None |
+| `roles` | SA; A with role-management permission | SA | SA | None through ordinary operations |
+| `permissions` | SA; A with role-management permission | SA | SA | None through ordinary operations |
+| `role_permissions` | SA | SA | SA through audited permission change | SA only for audited permission revocation |
+| `account_roles` | C/P own role names only; SA | SA | SA to set revocation fields | None |
+| `role_assignment_history` | SA; A with audit permission | BE in same role-change transaction | None | None |
+| `customer_profiles` | C own; SA; CS assigned support fields | BE on registration | C own editable fields; SA; CS assigned support fields | None |
+| `provider_profiles` | P own; C approved public fields; SA; VO/OO assigned operational fields | BE on provider registration | P own editable fields; SA; VO/OO assigned review fields | None |
+| `individual_provider_profiles` | P own; SA; VO assigned verification fields | P own through validated submission/BE | P own draft fields; VO assigned verification fields; SA | None |
+| `registered_business_profiles` | P own; SA; VO assigned verification fields | P own through validated submission/BE | P own draft fields; VO assigned verification fields; SA | None |
+| `provider_verification_applications` | P own; VO assigned; SA | P own draft/submission; BE | P own draft only; VO assigned status/review fields; SA | None |
+| `provider_verification_events` | P own; VO assigned; SA | BE in application/decision transaction | None | None |
+| `provider_verification_documents` | P own; VO assigned; SA | P own application documents through validated upload/BE | VO assigned review metadata; SA | None; retain file/history |
+| `service_categories` | C/P; SA; A/OO operational scope | SA; A/OO with catalogue permission | SA; A/OO with catalogue permission | None; deactivate instead |
+| `services` | C/P; SA; A/OO operational scope | SA; A/OO with catalogue permission | SA; A/OO with catalogue permission | None; deactivate instead |
+| `provider_services` | P own; C active public listing fields; SA; OO assigned | P own; BE validates provider/service state | P own listing fields; SA/OO review fields | None; use `REMOVED` |
+| `pilot_areas` | C/P; SA; OO | SA/OO with area-configuration permission | SA/OO with area-configuration permission | None; deactivate instead |
+| `addresses` | C/P own | C/P own through validated API | C/P own; SA only for authorized support operation | C/P own-row soft removal only; no physical delete |
+| `address_snapshots` | C/P parties to linked request/booking; SA; assigned CO/CS for case evidence | BE with parent/owner validation | None | None |
+| `provider_service_areas` | P own; C active coverage fields; SA; OO assigned | P own; BE validates pilot area | P own; SA/OO review fields | None; use `REMOVED` |
+| `provider_availability_windows` | P own; SA; OO assigned | P own | P own; SA/OO only for authorized operational correction | None; deactivate instead |
+| `provider_unavailable_dates` | P own; SA; OO assigned | P own | P own; SA/OO only for authorized operational correction | None; retain or deactivate |
+| `quotation_requests` | C owner; invited/eligible P; SA; OO assigned; CS/CO only for assigned case | C own; BE validates address, service and owner | C owner while editable; BE applies lifecycle transition; SA/OO only assigned operational correction | None |
+| `quotation_request_attachments` | C request owner; invited/eligible P; SA; OO assigned; CO/CS assigned case | C request owner through validated upload/BE | None | None; retain references/history |
+| `quotation_request_providers` | C request owner; P on own invitation; SA; OO assigned | BE/OO with routing permission | P on own response fields; OO assigned routing fields; SA | None |
+| `quotations` | C request owner; P owner; SA; OO assigned | P invited to request; BE validates invitation | P owner on permitted quote lifecycle fields; OO/SA authorized correction | None |
+| `quotation_versions` | C request owner; P owner; SA; OO assigned | P owner through quote submission/BE | None; versions immutable | None |
+| `quotation_revision_requests` | C/P parties to quotation; SA; OO assigned | C/P party to quotation | Responding party on response fields through validated function | None |
+| `quotation_selections` | C request owner; selected P; SA; OO assigned | C request owner through selection transaction/BE | None; selection is historical | None |
+| `bookings` | C/P parties; SA; OO assigned; CO/CS only when linked to assigned case | C for instant request; BE for validated quotation conversion | C/P parties only through permitted workflow functions; OO assigned operational fields | None |
+| `booking_status_history` | C/P parties; SA; OO assigned; CO/CS assigned case | BE atomically with booking transition | None | None |
+| `booking_schedule_proposals` | C/P parties; SA; OO assigned | C/P parties to booking | Other party responds through validated function; OO assigned only when authorized | None |
+| `booking_cancellations` | C/P parties; SA; OO assigned; CO/CS assigned case | C/P party through cancellation workflow/BE | None; append any correction as audited event | None |
+| `booking_no_show_reports` | C/P parties; SA; OO assigned; CO/CS assigned case | C/P party to booking | OO/SA assigned review fields through audited workflow | None |
+| `job_completions` | C/P parties; SA; OO assigned; CO assigned case | Assigned P through validated submission/BE | Customer confirmation and review status only through workflow function; no content rewrite | None |
+| `job_evidence` | C/P parties to booking; SA; CO assigned case; VO only if evidence is part of assigned verification | Authorized booking party through validated upload/BE | None; append replacement evidence | None; retention/hold applies |
+| `rectification_requests` | C/P parties; SA; OO assigned; CO assigned case | C party to booking through validated workflow | BE/OO assigned lifecycle fields only | None |
+| `rectification_events` | C/P parties; SA; OO assigned; CO assigned case | C/P actor through validated workflow/BE | None | None |
+| `direct_payment_records` | C/P parties; SA; CS/CO only for assigned payment-related case | P party to booking through validated record function | C/P confirmation through workflow; staff only assigned dispute fields | None |
+| `payment_status_history` | C/P parties; SA; CS/CO assigned payment-related case | BE atomically with direct-payment transition | None | None |
+| `commission_rates` | SA only | SA through Founder-approval-validated backend operation | SA through that operation; only prior `effective_to` may be closed once | None |
+| `commission_records` | P own; SA; A/OO with explicit commission-management permission | BE only after eligibility and snapshot validation | BE only for permitted status/summary assignment transitions; snapshot fields immutable | None |
+| `commission_status_history` | P own; SA; A/OO with explicit commission permission | BE atomically with commission transition | None | None |
+| `provider_monthly_commissions` | P own; SA; A/OO with explicit commission permission | BE only | BE only through atomic summary/settlement workflow | None |
+| `commission_statements` | P own; SA; A/OO with explicit commission permission | BE only | BE only through validated lifecycle transition | None |
+| `commission_statement_items` | P own; SA; A/OO with explicit commission permission | BE only for DRAFT statement | BE only while parent is DRAFT; immutable after issue; `CANCELLED_DRAFT` line-only | None |
+| `commission_invoices` | P own; SA; A/OO with explicit commission permission | BE only from validated statement | BE only through permitted payment/cancellation transition | None |
+| `commission_invoice_items` | P own; SA; A/OO with explicit commission permission | BE only at invoice creation | None after creation | None |
+| `provider_commission_payments` | P own; SA; A/OO with explicit payment-confirmation permission | P own provider profile, pending submission only, through validated function; BE | BE/staff with explicit confirmation permission; provider cannot edit submitted amount/reference/target | None |
+| `ratings` | Customer/provider through `api.list_published_provider_reviews` for `PUBLISHED` rows only; author through own-rating projection; SA; CO assigned moderation case; Admin only with explicit moderation permission | Eligible booking customer through customer-only rating RPC | No author/provider direct update; visibility only through audited moderator RPC with `review.moderate` and assignment scope | None |
+| `rating_edit_history` | Author through own-history projection; SA; assigned CO/Admin moderator only | BE atomically with a separately approved rating edit | None | None |
+| `chat_threads` | Derived C/P participants; SA; CO/CS assigned case only, access audited | BE creates from validated booking/request | Participants through permitted thread-state function; staff assigned case actions audited | None |
+| `chat_messages` | Derived C/P participants; SA; CO/CS assigned case only, access audited | Participant as authenticated sender; BE for system events | Author through permitted message-edit function; staff moderation through assigned case function | None; use audited moderation state |
+| `chat_message_reports` | Reporter; assigned CO/CS; SA | Reporter who can view the message | Assigned CO/CS/SA report workflow fields | None |
+| `voice_call_records` | C/P parties to booking; SA; CO assigned case | Booking participant through validated call event | BE status fields only | None |
+| `complaints` | C/P parties through safe case projection that excludes internal `resolution`; assigned CO/CS within permission scope; SA | Authorized interaction participant through validated submission | Assigned CO/CS/SA through case workflow; customer-facing updates use `complaint_events` only | None |
+| `complaint_assignments` | Assigned CO/CS; SA; authorized A | SA/A with assignment permission | SA/A with assignment permission | None; retain assignment history |
+| `complaint_events` | C/P parties for `customer_visible = true` rows through safe projection; assigned CO with internal-note permission; assigned CS only customer-visible rows; SA, audited | BE through a permission- and assignment-scoped event RPC; customer/provider submissions use the complaint/evidence workflows, not direct event writes | None; append-only | None |
+| `notifications` | Recipient only; SA only for audited support diagnostics | BE | Recipient may update only `read_at`; BE delivery fields | None |
+| `notification_outbox` | BE; SA/A with explicit diagnostics permission, redacted | BE in event transaction | BE worker only | None |
+| `push_device_tokens` | C/P own; SA only for audited support | C/P own | C/P own registration fields; BE refresh | C/P own token revocation only |
+| `storage_files` | Owner and linked-record participants; SA; VO/CO/CS only for assigned document/case purpose | BE after validated upload and typed-parent check | BE for metadata/hold state; assigned officer review fields only | None by client; retention worker only after approved policy and hold check |
+| `audit_logs` | SA; A with explicit audit permission | BE only, including denied/failed access events | None | None |
+
+### Assignment records and exact scope
+
+These are assignment fields on existing rows, not new tables or financial
+statuses:
+
+- `accounts.support_assigned_to_account_id` grants the named active Customer
+  Support Officer access to that account's permitted support fields and
+  minimum linked support records. It does not grant access to commission
+  records or unrelated complaints.
+- `provider_verification_applications.assigned_to_account_id` scopes
+  Verification Officer access to that application and its linked documents,
+  events and provider-verification fields. The assigned officer is not
+  automatically the decision maker; `decision_by_account_id` remains the
+  actual decision actor.
+- `bookings.operations_assigned_to_account_id` and
+  `quotation_requests.operations_assigned_to_account_id` scope Operations
+  Officer access to those records and their operational children only.
+- `complaint_assignments` is the case assignment source for Complaint
+  Officers and Customer Support Officers. Only rows with
+  `released_at IS NULL` grant access. Enforce unique
+  `(complaint_id, assignee_account_id) WHERE released_at IS NULL`.
+- Add a `BEFORE INSERT OR UPDATE OF ..._assigned_to_account_id` trigger for
+  the existing assignment columns and for `complaint_assignments` that checks
+  the target account is active and has the exact active role/permission
+  required for that assignment. Only Super Admin, or an Admin with the
+  explicit assignment permission, may assign/reassign/release. The assigned
+  account itself cannot write assignment fields.
+- Each assignment change, including release by setting the nullable field to
+  NULL or setting `released_at`, writes one `audit_logs` row in the same
+  transaction with target type/ID, old/new assignee, actor, reason, timestamp
+  and correlation ID. Assignment write and audit failure roll back together.
+  Index all non-null assignee columns and active complaint assignments.
+- Every assignment-scoped RLS helper checks the current authenticated account
+  against the stored assignment field/active assignment row and checks its
+  current role and operation permission. Child-record visibility is inherited
+  only by joining through the assigned parent; a client cannot supply an
+  unrelated child ID to gain access.
+- The target-role checks are fixed by scope: Support assignment requires an
+  active `CUSTOMER_SUPPORT` role; verification assignment requires
+  `VERIFICATION_OFFICER`; operations assignment requires
+  `OPERATIONS_OFFICER`; complaint assignment requires
+  `COMPLAINT_OFFICER` or `CUSTOMER_SUPPORT`. The assignment actor must be
+  `SUPER_ADMIN` or have `staff.assignment.manage` through RBAC. Exact
+  permission codes are defined in Section 20; the proposed role grants remain
+  inactive pending Founder approval. A role title alone never grants
+  assignment or field access.
+
+### PostgreSQL roles, grants and RLS policy specification
+
+RLS alone does not provide column-level security. Use PostgreSQL grants and
+RLS together:
+
+Before object-level grants, explicitly configure schema privileges:
+
+- Revoke `CREATE` on application schemas from `PUBLIC`, `anon`,
+  `authenticated` and runtime application roles. Schema owners and a separate
+  migration role alone may create objects.
+- Grant `USAGE` on `public` to `authenticated` only because reviewed,
+  RLS-protected public-schema reads/RPCs are required; this is name resolution,
+  not table access. Grant no `USAGE` on application schemas to `anon`.
+- Grant `USAGE` on exposed `api` only to authenticated callers of its
+  operation-specific RPCs. Keep `private` outside PostgREST's exposed schema
+  list; grant authenticated `USAGE` on `private` only where policy/helper
+  resolution requires it, and grant `EXECUTE` on each helper separately.
+- Retain only the Supabase-managed `auth` schema usage and
+  `auth.uid()` `EXECUTE` required by authenticated sessions and the reviewed
+  security-definer helpers; do not grant broad access to other `auth` objects.
+- Revoke unneeded schema privileges from `PUBLIC`; no schema `USAGE` grant
+  substitutes for table, column, sequence or function privileges.
+- Revoke all runtime sequence privileges by default. Grant `USAGE`/`SELECT`
+  only to a specific trusted routine owner if a sequence-backed object is
+  introduced. The current UUID-key design requires no client sequence grant.
+- Set default privileges for the application object owner to revoke
+  `PUBLIC` function `EXECUTE` and deny table, sequence and function privileges
+  to runtime roles unless a later explicit grant is reviewed. Apply the same
+  policy to every schema and future object owner; RLS does not grant access.
+
+1. Enable and `FORCE ROW LEVEL SECURITY` on every application table that can
+   contain account-owned, staff-only, financial, audit, verification,
+   messaging or file metadata. The migration/table-owner role is not used by
+   runtime connections.
+2. Revoke all table privileges on all 63 base application tables from
+   `PUBLIC`, `anon`, `authenticated` and Supabase `service_role` by default;
+   configure default
+   privileges so future application tables inherit the same deny posture.
+   Then grant only the table/column SELECT needed for the explicit RLS-backed
+   read path and views. Never grant table-level UPDATE to an authenticated
+   user who may update only selected columns. Authenticated client writes use
+   only narrowly scoped `SECURITY DEFINER` routines; no generic table-write
+   RPC is allowed. Grant `EXECUTE` per routine to the minimum role, revoke
+   default PUBLIC execute, and validate the authenticated actor inside the
+   routine.
+3. SELECT policy is table-specific and default-deny. A
+   `security_invoker = true` view is permitted only when every base column it
+   selects is safe for every principal allowed to see the underlying rows:
+   PostgreSQL requires callers to hold privileges on the referenced columns,
+   and granting those columns to the shared `authenticated` role also permits
+   direct base-table SELECT of those columns, subject only to row RLS. For
+   mixed-scope rows/columns, revoke base-table SELECT on sensitive columns
+   from `authenticated` and use a narrowly typed read RPC; do not expose the
+   column through an invoker view. Public provider projections contain only
+   PRD-approved fields safe for all viewers and never identity/contact/
+   verification evidence, exact address, financial or internal review fields.
+   Owner/staff-specific projections use RPCs that return only their explicitly
+   authorized fields.
+   Do not grant authenticated direct base-table SELECT on `ratings`,
+   `rating_edit_history`, or `complaint_events`. Provide typed
+   `SECURITY DEFINER` projections instead:
+   `api.list_published_provider_reviews(provider_profile_id)` returns only
+   `PUBLISHED` review ID, provider profile ID, score, written text and
+   submission time, never reviewer or booking identifiers;
+   `api.get_own_ratings()` returns only the caller's own reviews; and
+   `api.list_customer_complaint_updates(complaint_id)` returns only
+   `customer_visible` event type, details and timestamp after validating the
+   caller as an interaction participant. A separate staff complaint-event
+   routine returns internal notes/evidence metadata only after checking the
+   exact staff permission and active assignment. The complaint customer
+   projection excludes `complaints.resolution`, actor IDs and private file
+   metadata. Each RPC uses fixed `RETURNS TABLE` columns, a fixed
+   `search_path`, derives the actor from `auth.uid()`, and denies a NULL or
+   inactive account.
+4. Define authorization helpers in the `private` schema, which is not exposed
+   through PostgREST, with fixed
+   `search_path`, fully qualified object names, no dynamic SQL, no
+   client-controlled account/role parameters and no data-returning interface.
+   Required helpers are:
+   `private.current_account_id()` (maps `(SELECT auth.uid())` to one active
+   `accounts.id`), `private.has_permission(text)`,
+   `private.is_support_assigned(account_id)`,
+   `private.is_verification_assigned(application_id)`,
+   `private.is_booking_operations_assigned(booking_id)`,
+   `private.is_request_operations_assigned(request_id)`,
+   `private.is_complaint_assigned(complaint_id)`,
+   `private.is_booking_party(booking_id)`,
+   `private.is_request_participant(request_id)`,
+   `private.is_commission_record_provider(commission_record_id)`, and
+   `private.is_commission_summary_provider(monthly_summary_id)`.
+   Authorization comes from `auth.uid()` joined to the current account,
+   active `account_roles`, `roles`, `role_permissions` and `permissions`;
+   never trust a JWT role-name claim as the application's RBAC decision.
+   `current_account_id` returns at most one active account for
+   `accounts.auth_user_id = auth.uid()`. `has_permission(code)` requires a
+   non-revoked account role, active role and matching role-permission row.
+   Party/assignment helpers compare the current account to verified parent
+   rows or stored active assignment fields; commission helpers compare the
+   record/summary provider's `provider_profiles.account_id` to the current
+   account. A missing or ambiguous identity returns false/NULL and denies.
+   Every helper is explicitly declared `SECURITY DEFINER STABLE` with
+   `SET search_path = pg_catalog`; all table and `auth.uid()` references are
+   schema-qualified. Each helper fails closed for a NULL `auth.uid()` except
+   a separately restricted system-worker routine. Mixed-visibility read
+   RPCs are also explicitly `SECURITY DEFINER`, return a fixed
+   `RETURNS TABLE` projection, derive the actor from `auth.uid()`, and check
+   ownership/permission inside the function before returning any row. Never
+   return a whole table composite or accept caller-supplied actor IDs.
+   The helper functions are owned by a dedicated
+   `NOLOGIN NOSUPERUSER BYPASSRLS` role that owns no application tables and is
+   neither `postgres` nor Supabase `service_role`. Grant that owner only
+   column-level SELECT rights needed by reviewed helpers: `accounts(id,
+   auth_user_id, account_type, activation_status,
+   support_assigned_to_account_id, is_founder_approver)`,
+   `account_roles(account_id, role_id, revoked_at)`, `roles(id, is_active)`,
+   `role_permissions(role_id, permission_id)`, `permissions(id, code)`,
+   `provider_profiles(id, account_id)`,
+   `provider_verification_applications(id, provider_profile_id,
+   assigned_to_account_id)`, `bookings(id, customer_account_id,
+   provider_profile_id, operations_assigned_to_account_id)`,
+   `quotation_requests(id, customer_account_id,
+   operations_assigned_to_account_id)`,
+   `quotation_request_providers(quotation_request_id, provider_profile_id,
+   eligibility_status)`, `complaint_assignments(complaint_id,
+   assignee_account_id, released_at)`, `complaints(id, submitter_account_id,
+   booking_id, quotation_request_id)`,
+   `commission_records(id, provider_profile_id)`, and
+   `provider_monthly_commissions(id, provider_profile_id)`. It has no direct
+   login, no write privileges and no data-returning function. Each helper
+   returns only the current account UUID or a boolean. Revoke function
+   EXECUTE from PUBLIC and grant only to
+   `authenticated`; keep `private` outside the PostgREST exposed schema list;
+   review all helper code and test for existence/assignment oracles. Business
+   RPC owners are separate domain-specific
+   `NOLOGIN NOSUPERUSER BYPASSRLS` roles with only the exact table/column
+   rights required by their routine; they do not own tables.
+5. Implement a separate `SELECT` policy per table/operation in the matrix.
+   Each policy's `USING` clause must be the documented parent/owner/assignment
+   predicate. For UPDATE routines, use both `USING` and `WITH CHECK`; this
+   document grants no direct client UPDATE, so neither clause substitutes for
+   routine validation. INSERT routines validate ownership and parent
+   consistency before writing. There are no client DELETE policies.
+   Status-history and `audit_logs` tables grant INSERT only to the same
+   transaction routine that performs the state change; grant no UPDATE or
+   DELETE to runtime roles. Add a `BEFORE UPDATE OR DELETE` trigger on
+   `audit_logs` and all append-only history tables that raises an exception,
+   including for privileged RPC callers. Corrections are new audit events,
+   never in-place edits.
+6. User-facing RPCs execute with the user's JWT context and derive actor via
+   `auth.uid()`. Background jobs use a separate server-only database
+   credential with narrowly granted routines. Supabase `service_role` bypasses
+   RLS: it must never be exposed to a client, used as an unauthenticated
+   generic proxy, or trusted to enforce authorization automatically. Revoke
+   direct application-table, sequence and general-function privileges from
+   `service_role`; it receives no generic application data path. Do not use it
+   for ordinary SQL business writes; use the domain-specific RPC owner grants.
+   If the Storage API requires its service credential for an
+   authorized move or signed URL, isolate that action in the trusted server
+   endpoint after parent/assignment validation. Each server action
+   authenticates its caller, checks the required permission, limits
+   rows/columns, and records the actor/audit event.
+
+Policy predicate examples (the named helpers above are security-reviewed and
+return only a boolean; all target IDs are taken from the row being checked):
+
+```sql
+-- Authenticated customer/provider party or specifically assigned operations
+-- staff; the helper derives the actor from auth.uid().
+CREATE POLICY bookings_select ON public.bookings
+FOR SELECT TO authenticated
+USING (
+  customer_account_id = (SELECT private.current_account_id())
+  OR private.is_booking_party(id)
+  OR (
+    operations_assigned_to_account_id =
+      (SELECT private.current_account_id())
+    AND private.has_permission('operations.booking.read')
+  )
+  OR private.has_permission('super_admin.read')
+);
+
+-- Provider sees own commission only; staff needs an explicit commission
+-- permission. Customers and Customer Support have no path to this data.
+CREATE POLICY commission_records_select ON public.commission_records
+FOR SELECT TO authenticated
+USING (
+  private.is_commission_record_provider(id)
+  OR private.has_permission('commission.read')
+  OR private.has_permission('super_admin.read')
+);
+
+-- Only active case assignees and explicitly authorized Super Admin may read
+-- complaint records. The same predicate is applied to child events/evidence.
+CREATE POLICY complaints_select ON public.complaints
+FOR SELECT TO authenticated
+USING (
+  submitter_account_id = (SELECT private.current_account_id())
+  OR private.is_complaint_assigned(id)
+  OR private.has_permission('super_admin.read')
+);
+```
+
+These examples are policy specifications, not a substitute for generating
+and testing policies for every table in the matrix. Column allowlists,
+views, routine grants and row predicates must be tested together; a row policy
+must never be treated as permission to edit every column in the row.
+
+The no-direct-write rule applies to every row in the matrix, including staff.
+Create only operation-specific RPCs, for example
+`api.assign_support_account`, `api.assign_verification_application`,
+`api.assign_operations_record`, `api.assign_complaint`,
+`api.submit_provider_payment`, `api.confirm_provider_payment`,
+`api.transition_booking`, and `api.submit_chat_message`. Each routine must
+derive a user actor from `auth.uid()`; verify active account and exact
+permission/assignment; accept only minimum business inputs (never actor,
+owner, status-history or total fields); set only documented columns; validate
+prior status and parent/ownership invariants; append audit/history in the same
+transaction; and raise on invalid or unauthorized change. Use per-domain
+function owners, `SET search_path = pg_catalog, public, auth, private`,
+fully qualified references, no dynamic SQL, and explicit
+`REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC` followed by grants to the
+required database role. User-triggered functions fail closed when `auth.uid()`
+is NULL; server workers use a separate credential and operation-specific
+grants, not a client-supplied actor parameter.
+
+For private or mixed-visibility base tables, no sensitive-column base-table
+SELECT grant is made to `authenticated`. Explicit-column
+`security_invoker = true` views (PostgreSQL 15+) are restricted to columns
+safe for every authorized viewer of each underlying row. Mixed-scope
+projections must use the narrowly typed, actor-validating `SECURITY DEFINER`
+read RPC above. Do not rely on column grants alone to distinguish customers,
+providers and staff because all use the same `authenticated` database role.
+Authenticated users get no direct
+UPDATE column grants on `accounts.account_type`,
+`accounts.verification_status`, provider approval/review fields, assignment
+fields, financial amounts/statuses, confirmation actors/timestamps,
+audit/history fields, file ownership/path/access fields or immutable
+quotation/booking snapshots. Where an explicitly approved user-editable base
+column is exposed, grant only that column and still require an RLS row policy;
+all unlisted columns remain unwriteable.
+
+### RLS and trusted-operation requirements
+
+- Every policy derives identity from the authenticated server session and
+  traverses verified foreign-key parent rows. Never authorize from supplied
+  `account_id`, `provider_profile_id`, `booking_id`, role name, owner field,
+  entity type or entity ID alone.
+- Providers see only their own financial records; customers and customer
+  support do not receive commission data. Staff access to financial rows is
+  limited to Super Admin or explicit commission/payment permissions.
+- Verification Officers see assigned applications and required private
+  documents only. Complaint Officers and Customer Support Officers see only
+  assigned cases and the minimum related records/evidence needed for that
+  case. Operations Officers see only operational bookings/areas assigned to
+  their duties. Admin has no implicit access beyond an explicit permission.
+- File authorization is based on the typed parent record, case assignment,
+  file category and access level. Private objects require short-lived signed
+  access; object paths and `storage_files` metadata are not public grants.
+- `notifications.linked_entity_type/id` must not reveal a protected entity:
+  notification text and destination are scoped to the recipient, then the
+  destination performs its own authorization check.
+- Supabase service-role credentials bypass ordinary RLS. They remain
+  server-only; each backend/worker operation must authenticate the caller,
+  enforce the same matrix, constrain affected rows, and write required audit
+  history. No generic client-controlled service-role proxy is permitted.
+- Status/history, financial, verification-event and audit tables are
+  append-only except for the explicitly described current-state fields and
+  narrow workflow functions. No user or staff client has hard-delete access
+  to retained business history.
 
 ## 23. Data Privacy and Retention
 
@@ -2346,6 +3636,13 @@ legal and technical review. No row or file should be silently deleted while a
 preservation hold or unresolved complaint/audit requirement exists.
 
 ## 24. Mermaid Entity Relationship Diagram
+
+This compact diagram is an overview, not the complete relationship inventory.
+The complete 63-table inventory, every documented foreign-key column,
+cardinality, optionality, delete behavior, enforcement notes, domain diagrams
+and cross-check are maintained in [`ERD.md`](ERD.md), generated from this
+schema version. This overview must not be used to infer that an omitted edge
+has no constraint.
 
 ```mermaid
 erDiagram
@@ -2445,16 +3742,23 @@ erDiagram
 ## 25. Unresolved Database Decisions and Assumptions
 
 1. Exact account registration fields and verification mechanism.
-2. Final permission matrix and staff role assignment rules.
+2. Founder approval of the proposed six-role permission mapping in Section 20
+   before any role-permission grants are seeded or activated. Until approval,
+   staff grants fail closed.
 3. Exact accepted booking-status transition table.
 4. Exact accepted quotation revision and quote-expiry time rules.
-5. Rating-only provider/customer rules versus existing PRD written-review
-   requirements must be reconciled in the product baseline.
+5. Approved rating edit/duplicate-submission and moderation rules, including
+   whether and when customers may edit a published written review. Until that
+   policy is approved, no client may edit an existing rating/review; each
+   initial customer submission remains unique per booking.
 6. Exact rectification status and 14-day confirmation representation.
 7. Exact no-show route and call-record retention requirements.
 8. Direct payment record confirmation/dispute fields and resolution evidence.
 9. Chat retention, deletion and admin access history.
-10. Storage bucket layout and private/public access policies.
+10. Founder approval of the proposed category-specific Storage MIME
+    allowlists and maximum object sizes in Section 21. Any future file
+    category/public bucket requires separate approval; current files are
+    private staging plus server-authorized download.
 11. Document expiry status and mandatory/non-mandatory licence behavior.
 12. Provider inactivity, deactivation and deletion timing and retention.
 13. Privacy/legal retention periods and account-deletion exceptions.
@@ -2465,22 +3769,57 @@ erDiagram
 18. Whether completion permits resubmissions and how many are operationally allowed.
 19. Device identifier implementation for Android, iOS and web push registrations.
 20. Whether a direct-payment method label is required beyond party statements.
-21. Whether platform commission, refunds or reversals are handled as automatic or manual.
+21. Exact refund, commission reversal, deduction or waiver handling; no automatic financial adjustment is approved.
 22. Whether payment dispute resolution evidence belongs only to complaints or
     requires additional direct-payment evidence ownership.
-23. The exact approved eligibility condition for commission generation.
-24. Commission treatment for cancellations, no-shows, incomplete jobs,
-    rectification and disputes.
+23. Whether customer review eligibility is affected by an open rectification
+    request after a booking is `COMPLETED`; fail closed for the affected
+    review until that rule is approved.
+24. Separate commission eligibility outcomes for cancelled jobs (including
+    cancellation after work/completion), no-shows, incomplete jobs,
+    rectification cases and disputed jobs. Until decided, no automatic
+    collectible commission is created for an unresolved case.
 25. Monthly commission due date and overdue threshold.
 26. Whether adjustments, waivers or reversals require separate approval.
 27. Whether provider commission payment evidence has additional document fields.
 28. Whether partial or split customer/provider direct payments are supported.
-29. Whether invoice cancellation is permitted and whether replacement/reissue
-    is required.
-30. Whether invoice cancellation permits monthly-balance allocation or
-    requires an approved replacement liability.
-31. Whether provider commission may support partial or split payment allocations.
-32. Whether ROUND_HALF_UP is approved as the commission rounding standard.
+29. Founder approval of any future invoice cancellation/replacement policy.
+    Ordinary cancellation/reissue is disabled; the current one-invoice-per-
+    statement constraint has no replacement linkage.
+30. If a future cancellation policy is approved, whether it permits monthly-
+    balance allocation or requires a replacement invoice. Neither route is
+    active; a cancelled invoice does not unlock monthly-balance settlement.
+31. Configure exactly one active Founder-approver account through a
+    privileged deployment-only operation that sets
+    `accounts.is_founder_approver`; until configured and verified, rate changes
+    fail closed. No real email or identity is embedded in the schema.
+32. Whether Customer Support, Verification and Operations assignments may have
+    multiple simultaneous assignees per record. The current existing-table
+    columns represent one current assignee for those scopes; complaint
+    assignments can represent multiple named active assignees. Do not grant
+    broader access if the approved staffing model differs.
+33. Verify that the selected Supabase project offers PostgreSQL 17 and
+    `btree_gist`; PostgreSQL 17 is the documented target recommendation, not
+    a deployed configuration. Keep the latest available minor release.
+34. Operational handling when the nominal next billing period has already
+    been issued before an eligible but un-invoiced liability is discovered.
+    Until approved, hold the liability; do not alter issued records or infer
+    a substitute period.
+35. Whether commission disputes must be linked to an existing booking
+    complaint or may use another case record. Current commission history and
+    audit logs can preserve actor, reason and status transitions, but there is
+    no direct typed case foreign key.
+36. Founder decision on the permitted outcome and evidence requirements for a
+    commission dispute raised after full confirmed settlement. Until approved,
+    retain commission `PAID` and payment `CONFIRMED`, append an audit event,
+    preserve all totals and records, and block reversal, adjustment, waiver,
+    refund, reopening, or additional collection. This safe hold is not a new
+    financial adjustment mechanism.
+37. Whether any separate Founder-approved policy may permit administrative
+    closure while a commission amount remains outstanding. Until such a policy
+    exists, only fully settled statements and summaries may close; any future
+    exception must keep the liability explicitly recorded, traceable and
+    recoverable, and must not treat closure as `PAID`.
 
 ## 26. Database Design Validation Checklist
 
@@ -2510,16 +3849,97 @@ erDiagram
 - [ ] Chat threads are linked to exactly one booking or quotation request.
 - [ ] Staff-sensitive chat access is audit logged.
 - [ ] Private document/evidence access is role and record scoped.
+- [ ] Private Storage bucket is non-public; authenticated clients may upload
+      only to their own staging path, cannot list/read/update/delete private
+      objects, and download requires a fresh parent/assignment authorization
+      check before issuing a short-lived signed URL.
 - [ ] Storage metadata is not recorded until upload is confirmed.
 - [ ] Notifications persist independently from FCM delivery.
 - [ ] Outbox delivery is idempotent and retryable.
 - [ ] RLS and backend authorization cannot trust client-supplied ownership.
+- [ ] Each table has tested default-deny SELECT policy predicates and no
+      authenticated base-table INSERT/UPDATE/DELETE grant outside a narrow,
+      actor-validating RPC.
+- [ ] Sensitive mixed-visibility data is exposed only through explicit-column
+      security-invoker views or typed read functions; protected columns cannot
+      be changed through row-level UPDATE access.
+- [ ] Every staff assignment is stored on the represented parent row or in
+      `complaint_assignments`, role-validated, indexed and audit-logged in the
+      same transaction as reassignment/release.
+- [ ] Staff role/permission checks are derived from active RBAC rows, never
+      client-supplied role claims or IDs.
 - [ ] Service-role credentials are server-only.
 - [ ] Account role revocation preserves history and permits reassignment.
 - [ ] Push-device uniqueness uses an account and stable device identifier.
 - [ ] Job completion submissions preserve history and rectification remains separate.
 - [ ] Commission records are unique per eligible booking.
 - [ ] Commission rates are snapshotted and historical records remain unchanged.
+- [ ] MVP rate is 2%; a changed rate is Founder-approved, represented by a versioned rate row and never recalculates history.
+- [ ] Commission records preserve the applied rate, final agreed amount basis, commission amount and rate effective date.
+- [ ] `eligible_at` is immutable and selects the rate snapshot; monthly billing period is distinct from eligibility month.
+- [ ] Billing cutoff is the last calendar day at 11:59:59 PM MYT (UTC+8), implemented using next-month midnight as an exclusive boundary to include the final second at sub-second precision.
+- [ ] Late/un-invoiced carry-forward preserves original eligibility and financial snapshots, records the actual billing period, and requires the liability to be absent from every issued invoice and confirmed monthly-balance settlement.
+- [ ] Carry-forward locks source/destination summaries deterministically, reconciles both totals, appends audit history, and cannot alter issued statements/invoices or itself mark the liability PAID; a summary is PAID only when all remaining assigned liabilities have full confirmed settlement.
+- [ ] Pre-invoice disputes block statement/invoice issuance until resolved; post-invoice disputes preserve the original invoice and block confirmation until resolution, then collection resumes on that invoice.
+- [ ] Tips and separately recorded expenses outside the agreed service price are excluded from the commission basis.
+- [ ] PostgreSQL NUMERIC calculation and two-decimal ROUND_HALF_UP behavior are consistent across records, statements and invoices.
+- [ ] Calendar-month summaries use first-day inclusive/next-month exclusive boundaries and prevent same-provider overlap.
+- [ ] `total_eligible_amount` and every other monthly financial total are non-negative.
+- [ ] Monthly eligible amount, commission, confirmed paid and outstanding totals reconcile to source rows exactly once.
+- [ ] Commission creation uses approved completion/eligibility conditions; unresolved cancellation, no-show, incomplete, rectification and dispute outcomes remain undecided.
+- [ ] Rate and commission snapshot foreign keys match, and rate selection uses the rate effective at `eligible_at`.
+- [ ] Financial CHECK constraints are row-local; cross-table/aggregate rules use keys, exclusion constraints, triggers or transaction validation.
+- [ ] Financial generation, issuance, rate changes and settlement are atomic, locked, auditable and roll back completely on failure.
+- [ ] Concurrent invoice and monthly-balance confirmation uses one common
+      monthly-summary lock, deterministic row lock order, post-lock
+      revalidation and unique confirmed-target guards.
+- [ ] A payment can transition to CONFIRMED only once for its authoritative
+      target; parallel confirmations cannot overpay, double-count or mark
+      unrelated commissions PAID.
+- [ ] Provider payment references normalize consistently and are unique provider-wide across invoice/monthly targets and statuses.
+- [ ] Required child-FK indexes exist for verification events, complaint events, message reports and both job-evidence purpose links.
+- [ ] Provider subtype, address ownership, chat/rating participants, complaint parent and evidence ownership are enforced at the proper constraint/trigger layer.
+- [ ] Rating submissions require non-empty written text and are limited to the booking customer; complaints reporting a rating link to the same booking.
+- [ ] RLS matrix covers all 63 tables and SELECT/INSERT/UPDATE/DELETE with fail-closed, role- and record-scoped access.
+- [ ] All foreign keys use RESTRICT except `address_snapshots.source_address_id` (SET NULL); no CASCADE behavior is authorized.
+- [ ] Financial status changes have valid initiators, transactional enforcement and append-only history/audit records.
+- [ ] No new status, table, gateway, wallet, escrow, payout, fixed subscription or financial adjustment mechanism is introduced.
+- [ ] All six staff roles map to explicit least-privilege permission codes, including the defined `super_admin.read` used by RLS examples; case/record assignment scopes are enforced, and no role grant is active before Founder approval.
+- [ ] Founder commission approval is authenticated against the deployment-designated account; ordinary Super Admin operations cannot set or change Founder identity.
+- [ ] Every monetary amount has an explicit `currency_code` constrained to `MYR`; statement, invoice, summary and payment totals reconcile only matching MYR rows.
+- [ ] Complaint rows require exactly one supported booking/request parent; rating complaints reference the same booking; internal event notes are never exposed to customers/providers, and customer-safe updates are separate events.
+- [ ] Provider verification documents match the provider type and reviewer scope of their parent application.
+- [ ] Customers can retrieve only published reviews through an explicit safe projection; review eligibility, written text, one-per-booking uniqueness and moderation authorization are enforced.
+- [ ] PostgreSQL schema `USAGE`, table/column, sequence and function privileges are explicit; default privileges deny access, RLS is not treated as a grant, and `service_role` remains server-only.
+- [ ] Storage MIME allowlists, category size limits, parent ownership checks, malware-scan fail-closed behavior and five-minute signed-URL expiry are enforced before finalization/download.
+- [ ] PostgreSQL 17 latest available minor is verified on the selected Supabase project with required extensions before deployment; this schema recommendation is not a deployment claim.
+- [ ] Security tests run as two unrelated authenticated users and prove
+      cross-account rows are not readable or writable; direct privileged
+      column UPDATEs and direct base-table DML are denied.
+- [ ] Security tests prove mixed-visibility private columns cannot be read
+      directly from base tables and are returned only by narrowly typed,
+      actor-validating read RPCs; invoker views expose only universally safe
+      columns.
+- [ ] Security tests prove staff access is removed after assignment release
+      or role revocation and cannot be obtained by supplying another actor,
+      account, parent or assignment ID.
+- [ ] Storage tests prove private object listing/download/update/delete are
+      denied to clients; staging insert is limited to the caller's own UUID
+      path; finalization/download recheck the linked parent and case scope.
+- [ ] Storage finalization rejects a source object outside the authenticated
+      caller's exact staging prefix, including another user's known staging
+      path, before any move or metadata insertion.
+- [ ] Constraint-trigger tests reject mismatched quote/provider/address/chat/
+      rating/complaint/evidence/verification-document/commission/invoice parent relationships,
+      including concurrent parent changes.
+- [ ] Two-session settlement tests race invoice confirmation against invoice
+      confirmation and monthly-balance confirmation; exactly one authoritative
+      full settlement succeeds, and all totals/status/history reconcile once.
+- [ ] Two-session tests race monthly-balance settlement against invoice
+      creation; if settlement commits first, invoice creation rejects the
+      already-paid source and cannot issue a second collectible liability.
+- [ ] Audit/history UPDATE and DELETE attempts fail for runtime and
+      application-function roles.
 - [ ] Monthly statement and invoice lines cannot duplicate commission records.
 - [ ] Commission status and booking/customer-payment status remain independent.
 - [ ] Commission record provider matches its monthly summary provider.
@@ -2531,9 +3951,9 @@ erDiagram
 - [ ] Confirmed payments reconcile with invoice or monthly balance target.
 - [ ] Commission statement provider and period match its monthly summary.
 - [ ] Invoice provider matches its source statement.
-- [ ] Invoice items originate only from the source statement's issued items.
+- [ ] Invoice items originate only from `INCLUDED` items in the source issued statement; `EXCLUDED` and `CANCELLED_DRAFT` lines are never invoiced.
 - [ ] Invoice amount equals invoice item sum.
-- [ ] Commission records cannot appear in multiple issued statements or invoices.
+- [ ] A commission cannot appear in multiple collectible issued statements or invoices; carried-forward EXCLUDED/CANCELLED_DRAFT history cannot become collectible.
 - [ ] Invoice is authoritative for a summary that has an issued invoice.
 - [ ] Monthly-balance allocation is used only when no invoice exists.
 - [ ] Invoice and monthly summary paid/outstanding balances are reconciled once.
@@ -2545,9 +3965,9 @@ erDiagram
 - [ ] Full monthly-balance payment amount equals positive outstanding summary balance.
 - [ ] Paid/cancelled invoices cannot accept payment confirmation.
 - [ ] Monthly summary lifecycle follows OPEN, INVOICED, PAID, OVERDUE and CLOSED rules.
-- [ ] Commission records become STATEMENTED when statement is issued.
+- [ ] Only included eligible commission records become STATEMENTED when a statement is issued; excluded/carried-forward liabilities remain outstanding and auditable.
 - [ ] DRAFT statements remain DRAFT and are never marked PAID by monthly-balance settlement.
-- [ ] CANCELLED_DRAFT is line-level and does not cancel the underlying commission or parent statement.
+- [ ] CANCELLED_DRAFT is line-level, does not cancel or waive commission liability, and does not change the parent statement, which remains DRAFT unless a separately approved process applies.
 - [ ] Paid DRAFT statement items are excluded or preserved through an auditable cleanup path before later issue.
 - [ ] DRAFT statement items are revalidated transactionally before ISSUED; paid or ineligible items are excluded or handled without billing.
 - [ ] DRAFT exclusion/reinstatement/cancellation changes are append-audited.
@@ -2556,21 +3976,22 @@ erDiagram
 - [ ] Invoice settlement changes only eligible STATEMENTED source records.
 - [ ] Monthly-balance settlement changes only eligible assigned summary records.
 - [ ] Statement lifecycle permits DRAFT, ISSUED, OVERDUE, PAID and CLOSED transitions only.
-- [ ] Invoice lifecycle permits ISSUED, OVERDUE, PAID and separately approved cancellation transitions.
+- [ ] Ordinary invoice cancellation/replacement is disabled until a Founder-approved policy and required successor-liability linkage are implemented.
 - [ ] ISSUED or OVERDUE invoices accept only full confirmed payment.
 - [ ] Commission effective periods do not overlap.
 - [ ] Commission calculations use documented two-decimal rounding.
-- [ ] ROUND_HALF_UP is either approved or subject to an explicit unresolved decision.
 - [ ] Cancelled invoices remain historical and cannot unlock duplicate monthly-balance allocation.
 - [ ] Commission status transitions remain independent of booking/direct-payment status.
 - [ ] Confirmed invoice payment reconciles invoice, statement, monthly summary and included commission records atomically.
 - [ ] Confirmed monthly-balance payment reconciles only the summary and assigned commission records.
-- [ ] Unpaid statements remain liable and cannot be CLOSED without authorized paid/approved closure conditions.
-- [ ] Administrative closure does not waive or erase outstanding commission liability.
-- [ ] Unpaid monthly summaries remain OPEN, INVOICED or OVERDUE and cannot be silently CLOSED.
-- [ ] CLOSED statements and summaries never erase or waive outstanding liability.
+- [ ] PAID requires full confirmed invoice settlement, or full confirmed monthly-balance settlement only when no invoice exists for the summary; pending, disputed or under-investigation payments do not qualify.
+- [ ] Disputed commission liabilities cannot be invoiced or payment-confirmed until resolved; post-invoice resolution retains the original invoice and liability link.
+- [ ] A post-settlement dispute report preserves commission PAID and payment CONFIRMED, changes no settled totals, creates an audit event and blocks correction or additional collection pending a Founder-approved policy.
+- [ ] Invoice allocation is authoritative whenever an invoice exists, and the same liability cannot be settled twice.
+- [ ] Only fully settled statements and monthly summaries may transition to CLOSED under ordinary operations; unpaid records are not administratively closed.
+- [ ] Any future Founder-approved closure exception preserves outstanding liability as explicitly recorded, traceable and recoverable; administrative closure is not PAID and never waives or erases liability.
 - [ ] Confirmed provider payments require confirming staff and confirmation timestamp.
-- [ ] Provider confirmation reversal fields are preserved in audit history.
+- [ ] Any future approved provider-payment reversal preserves confirmation evidence and audit history.
 - [ ] Reversal/adjustment actions preserve original commission amounts and audit history.
 - [ ] Provider payments have exactly one allocation target and matching provider.
 - [ ] Idempotency/reference duplicate controls are distinguishable from real-world payment detection.
